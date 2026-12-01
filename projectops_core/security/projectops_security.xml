@@ -320,5 +320,73 @@
             <field name="perm_unlink" eval="0"/>
         </record>
 
+        <!-- Invoice Rules (projectops.invoice) -->
+        <record id="rule_projectops_invoice_team_member" model="ir.rule">
+            <field name="name">ProjectOps: Team Member no access to invoices</field>
+            <field name="model_id" ref="model_projectops_invoice"/>
+            <field name="groups" eval="[(4, ref('group_projectops_team_member'))]"/>
+            <field name="domain_force">[(0, '=', 1)]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
+
+        <record id="rule_projectops_invoice_project_manager_read" model="ir.rule">
+            <field name="name">ProjectOps: Project Manager read invoices</field>
+            <field name="model_id" ref="model_projectops_invoice"/>
+            <field name="groups" eval="[(4, ref('group_projectops_project_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="0"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+
+        <record id="rule_projectops_invoice_finance_ops_manage" model="ir.rule">
+            <field name="name">ProjectOps: Finance and Ops Manager manage invoices</field>
+            <field name="model_id" ref="model_projectops_invoice"/>
+            <field name="groups" eval="[(4, ref('group_projectops_finance')), (4, ref('group_projectops_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
+
+        <!-- Payment Rules (projectops.payment) -->
+        <record id="rule_projectops_payment_team_member" model="ir.rule">
+            <field name="name">ProjectOps: Team Member no access to payments</field>
+            <field name="model_id" ref="model_projectops_payment"/>
+            <field name="groups" eval="[(4, ref('group_projectops_team_member'))]"/>
+            <field name="domain_force">[(0, '=', 1)]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
+
+        <record id="rule_projectops_payment_project_manager_read" model="ir.rule">
+            <field name="name">ProjectOps: Project Manager read payments</field>
+            <field name="model_id" ref="model_projectops_payment"/>
+            <field name="groups" eval="[(4, ref('group_projectops_project_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="0"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+
+        <record id="rule_projectops_payment_finance_ops_manage" model="ir.rule">
+            <field name="name">ProjectOps: Finance and Ops Manager manage payments</field>
+            <field name="model_id" ref="model_projectops_payment"/>
+            <field name="groups" eval="[(4, ref('group_projectops_finance')), (4, ref('group_projectops_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
+
     </data>
 </odoo>
