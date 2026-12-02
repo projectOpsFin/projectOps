@@ -21,7 +21,9 @@
     'data': [
         'security/projectops_security.xml',
         'security/ir.model.access.csv',
+        'wizard/expense_review_wizard_views.xml',
         'views/worklog_views.xml',
+        'views/expense_views.xml',
         'views/project_project_views.xml',
         'views/customer_views.xml',
         'views/menu_views.xml',
