@@ -21,6 +21,7 @@
     'data': [
         'security/projectops_security.xml',
         'security/ir.model.access.csv',
+        'views/worklog_views.xml',
         'views/project_project_views.xml',
         'views/customer_views.xml',
         'views/menu_views.xml',

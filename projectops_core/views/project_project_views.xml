@@ -296,12 +296,16 @@
                 <group col="2">
                     <group string="Project Information">
                         <field name="name" string="Project Name"/>
-                        <field name="customer_id" string="Customer"/>
+                        <field name="customer_id"
+                                string="Customer"
+                                context="{'res_partner_search_mode': 'customer'}"/>
+                        <field name="partner_id" invisible="1"/>
                         <field name="owner_user_id" string="Project Manager"/>
                     </group>
                     <group string="Schedule">
                         <field name="start_date" string="Start Date"/>
                         <field name="end_date" string="Planned End Date"/>
+                        <field name="date" invisible="1"/>
                     </group>
                 </group>
                 <group string="Financial Planning">
@@ -342,6 +346,14 @@
                     <group string="Team Members" col="1">
                         <field name="assignment_ids" mode="list,form" nolabel="1"
                                context="{'active_test': False, 'default_project_id': id, 'list_view_ref': 'projectops_core.projectops_assignment_view_list', 'form_view_ref': 'projectops_core.projectops_assignment_view_form'}"/>
+                    </group>
+                </page>
+            </xpath>
+            <xpath expr="//form/sheet/notebook/page[@name='projectops_team']" position="after">
+                <page name="projectops_worklogs" string="Worklogs">
+                    <group string="Worklogs" col="1">
+                        <field name="worklog_ids" mode="list,form" nolabel="1"
+                               context="{'default_project_id': id, 'projectops_project_readonly': True, 'list_view_ref': 'projectops_core.worklog_view_list', 'form_view_ref': 'projectops_core.worklog_view_form'}"/>
                     </group>
                 </page>
             </xpath>
