@@ -91,9 +91,18 @@
 
     <menuitem
         id="menu_projectops_approvals"
-        name="Approvals"
+        name="Approval Management"
         parent="menu_projectops_time_expenses"
         sequence="30"
+    />
+
+    <menuitem
+        id="menu_projectops_pending_worklogs"
+        name="Worklogs"
+        parent="menu_projectops_approvals"
+        action="action_projectops_pending_worklogs"
+        groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_manager"
+        sequence="10"
     />
 
     <!-- 4. Financial Management -->
