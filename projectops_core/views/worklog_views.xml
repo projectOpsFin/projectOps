@@ -27,6 +27,13 @@
                 <header>
                     <button name="action_submit" string="Submit for Approval" type="object"
                             class="oe_highlight" invisible="status != 'draft'"/>
+                    <button name="action_approve" string="Approve" type="object"
+                            class="oe_highlight"
+                            groups="projectops_core.group_projectops_project_manager"
+                            invisible="status != 'submitted'"/>
+                    <button name="action_reject" string="Reject" type="object"
+                            groups="projectops_core.group_projectops_project_manager"
+                            invisible="status != 'submitted'"/>
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object"
                             invisible="status != 'rejected'"/>
                 </header>

@@ -130,7 +130,7 @@
                         <field name="project_id" invisible="1" readonly="1"/>
                         <field name="title"/>
                         <field name="sequence"/>
-                        <field name="due_date"/>
+                        <field name="due_date" options="{'min_date': 'today'}"/>
                     </group>
                     <group>
                         <field name="description" placeholder="Milestone deliverables..."/>
@@ -211,7 +211,9 @@
                         <field name="projectops_milestone_id" groups="!projectops_core.group_projectops_project_manager" readonly="1"/>
                         <field name="assignee_user_id" groups="projectops_core.group_projectops_project_manager"/>
                         <field name="assignee_user_id" groups="!projectops_core.group_projectops_project_manager" readonly="1"/>
-                        <field name="deadline" groups="projectops_core.group_projectops_project_manager"/>
+                        <field name="deadline"
+                               groups="projectops_core.group_projectops_project_manager"
+                               options="{'min_date': 'today'}"/>
                         <field name="deadline" groups="!projectops_core.group_projectops_project_manager" readonly="1"/>
                         <field name="progress" string="Progress (%)"/>
                         <field name="is_overdue" readonly="1"/>
@@ -255,11 +257,16 @@
             <form string="Project Assignment">
                 <sheet>
                     <group>
-                        <field name="project_id" invisible="1" readonly="1"/>
-                        <field name="user_id"/>
+                        <field name="project_id"
+                               invisible="context.get('default_project_id')"
+                               readonly="context.get('default_project_id')"/>
+                        <field name="excluded_user_ids" invisible="1"/>
+                        <field name="user_id" domain="[('id', 'not in', excluded_user_ids)]"/>
                         <field name="project_role"/>
-                        <field name="start_date"/>
-                        <field name="end_date"/>
+                        <field name="start_date" options="{'min_date': 'today'}"/>
+                        <field name="end_date"
+                               widget="projectops_dynamic_min_date"
+                               options="{'min_date': 'today', 'min_date_field': 'start_date'}"/>
                         <field name="active"/>
                     </group>
                 </sheet>
@@ -303,8 +310,11 @@
                         <field name="owner_user_id" string="Project Manager"/>
                     </group>
                     <group string="Schedule">
-                        <field name="start_date" string="Start Date"/>
-                        <field name="end_date" string="Planned End Date"/>
+                        <field name="start_date" string="Start Date" options="{'min_date': 'today'}"/>
+                        <field name="end_date"
+                               string="Planned End Date"
+                               widget="projectops_dynamic_min_date"
+                               options="{'min_date': 'today', 'min_date_field': 'start_date'}"/>
                         <field name="date" invisible="1"/>
                     </group>
                 </group>

@@ -50,11 +50,33 @@ class ProjectopsAssignment(models.Model):
         default=True,
         tracking=True,
     )
+    excluded_user_ids = fields.Many2many(
+        'res.users',
+        compute='_compute_excluded_user_ids',
+        help='Users already assigned to the same project, excluded from selection.',
+    )
 
     _unique_project_user = models.Constraint(
         'UNIQUE(project_id, user_id)',
         'A user cannot have duplicate assignment records for the same project.',
     )
+
+    @api.depends('project_id', 'project_id.assignment_ids.user_id')
+    def _compute_excluded_user_ids(self):
+        """Exclude users already assigned (persisted or unsaved) to the same project."""
+        Assignment = self.env['projectops.assignment'].sudo().with_context(active_test=False)
+        for record in self:
+            if not record.project_id:
+                record.excluded_user_ids = False
+                continue
+            other_lines = record.project_id.sudo().with_context(active_test=False).assignment_ids.filtered(
+                lambda a: a != record and a.user_id
+            )
+            persisted = Assignment.search([
+                ('project_id', '=', record.project_id.id),
+                ('id', 'not in', record.ids),
+            ])
+            record.excluded_user_ids = (other_lines | persisted).mapped('user_id')
 
     @api.constrains('start_date', 'end_date')
     def _check_assignment_dates(self):
@@ -87,6 +109,7 @@ class ProjectopsAssignment(models.Model):
         for record in records:
             if record.user_id and record.project_id and record.active:
                 record.project_id.message_subscribe(partner_ids=[record.user_id.partner_id.id])
+        records.mapped('project_id').sudo().flush_recordset(['assigned_user_ids', 'manager_user_ids'])
         return records
 
     def write(self, vals):
@@ -101,7 +124,9 @@ class ProjectopsAssignment(models.Model):
                 ])
                 if existing:
                     raise ValidationError("A user cannot have duplicate assignment records for the same project.")
+        affected_projects = self.mapped('project_id')
         res = super().write(vals)
+        affected_projects |= self.mapped('project_id')
         if 'active' in vals or 'user_id' in vals or 'project_id' in vals:
             for record in self:
                 if not record.project_id or not record.user_id:
@@ -110,9 +135,11 @@ class ProjectopsAssignment(models.Model):
                     record.project_id.message_subscribe(partner_ids=[record.user_id.partner_id.id])
                 elif record.user_id != record.project_id.owner_user_id:
                     record.project_id.message_unsubscribe(partner_ids=[record.user_id.partner_id.id])
+        affected_projects.sudo().flush_recordset(['assigned_user_ids', 'manager_user_ids'])
         return res
 
     def unlink(self):
+        affected_projects = self.mapped('project_id')
         to_unsubscribe = [
             (rec.project_id, rec.user_id.partner_id)
             for rec in self
@@ -121,4 +148,5 @@ class ProjectopsAssignment(models.Model):
         res = super().unlink()
         for project, partner in to_unsubscribe:
             project.message_unsubscribe(partner_ids=[partner.id])
+        affected_projects.sudo().flush_recordset(['assigned_user_ids', 'manager_user_ids'])
         return res

@@ -24,9 +24,15 @@
         'views/worklog_views.xml',
         'views/project_project_views.xml',
         'views/customer_views.xml',
+        'views/reporting_views.xml',
         'views/menu_views.xml',
         'report/project_summary_report.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'projectops_core/static/src/js/assignment_end_date_field.js',
+        ],
+    },
     'installable': True,
     'application': True,
 }
