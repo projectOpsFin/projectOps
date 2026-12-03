@@ -58,6 +58,23 @@
                             <field name="hourly_rate_snapshot" string="Hourly Rate Snapshot" readonly="1"/>
                         </group>
                     </group>
+                    <notebook>
+                        <page string="Approval History" name="approval_history">
+                            <div class="text-muted" invisible="approval_log_ids">
+                                No approval decisions have been recorded.
+                            </div>
+                            <field name="approval_log_ids" readonly="1">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="approver_user_id" string="Reviewer"/>
+                                    <field name="decision" string="Decision" widget="badge"
+                                           decoration-success="decision == 'approved'"
+                                           decoration-danger="decision == 'rejected'"/>
+                                    <field name="decided_at" string="Decision Date"/>
+                                    <field name="comment" string="Comment"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>
