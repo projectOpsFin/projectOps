@@ -109,6 +109,12 @@ The structure is the planned organization of the add-on. Optional directories sh
 | `static/` | Custom frontend assets, if required |
 | `i18n/` | Translation files, if required |
 
+### Frontend UI tech stack (current convention)
+
+- **Standard Odoo XML views only (Option 1):** All implemented frontend UI pages use native Odoo XML views (`list`, `form`, `search`, and—where needed for reporting—`graph`, `pivot`, `kanban`) defined in `views/*.xml` and registered in `__manifest__.py` under `'data'`.
+- **Printable reports:** Use Odoo QWeb XML templates in `report/*.xml`.
+- **No OWL / JavaScript assets (`static/`):** No custom OWL components, JavaScript, or SCSS files are currently used. Adding `static/src/` and `'assets'` in `__manifest__.py` is only needed if the team later decides to build a custom interactive OWL dashboard.
+
 ## 3. Data Model
 
 The supplied ERD identifies the main business entities below. The technical contracts document proposes Odoo model names and field types as a starting point; these proposals are not final until reviewed and agreed by the team.
@@ -486,7 +492,7 @@ Access control will use Odoo security groups, model access rights and record rul
 
 The four internal roles are:
 
-- **Owner / Operations Manager** — portfolio oversight and management-level project and financial visibility.
+- **Owner / Operations Manager** — portfolio oversight and management-level project and financial visibility. Explicitly implies `base.group_partner_manager` (Contact Creation) in `projectops_security.xml` so the role can create and manage customer (`res.partner`) records out of the box.
 - **Project Manager** — project delivery, milestones, tasks and review of submitted work, subject to agreed approval authority.
 - **Finance Officer** — billing records, payment tracking and relevant financial information.
 - **Team Member** — assigned work, task updates and submission of worklogs and expenses; no access to commercial data.

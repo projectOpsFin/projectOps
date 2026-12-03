@@ -99,6 +99,17 @@ class ProjectProject(models.Model):
         store=True,
         help='All active users currently assigned to this project.',
     )
+    manager_user_ids = fields.Many2many(
+        'res.users',
+        relation='project_project_manager_user_rel',
+        column1='project_id',
+        column2='user_id',
+        string='Assigned Project Managers',
+        compute='_compute_manager_user_ids',
+        compute_sudo=True,
+        store=True,
+        help='Active users assigned with the Project Manager role on this project.',
+    )
     projectops_milestone_ids = fields.One2many(
         'projectops.milestone',
         'project_id',
@@ -367,6 +378,14 @@ class ProjectProject(models.Model):
         for project in self:
             active_assignments = project.assignment_ids.filtered('active')
             project.assigned_user_ids = active_assignments.mapped('user_id')
+
+    @api.depends('assignment_ids.user_id', 'assignment_ids.project_role', 'assignment_ids.active')
+    def _compute_manager_user_ids(self):
+        for project in self:
+            manager_assignments = project.assignment_ids.filtered(
+                lambda a: a.active and a.project_role == 'manager'
+            )
+            project.manager_user_ids = manager_assignments.mapped('user_id')
 
     @api.depends('projectops_milestone_ids')
     def _compute_projectops_milestone_count(self):
