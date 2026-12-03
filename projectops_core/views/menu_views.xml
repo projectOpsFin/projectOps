@@ -162,6 +162,7 @@
         id="menu_projectops_dashboard"
         name="Dashboard"
         parent="menu_projectops_reporting"
+        action="action_projectops_dashboard"
         sequence="10"
     />
 
@@ -169,6 +170,8 @@
         id="menu_projectops_project_reports"
         name="Project Reports"
         parent="menu_projectops_reporting"
+        action="action_projectops_project_reports"
+        groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_finance"
         sequence="20"
     />
 </odoo>

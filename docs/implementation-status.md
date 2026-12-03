@@ -51,7 +51,8 @@ This document separates repository evidence from planned requirements. A feature
 
 ## Repository components not found during the audit
 
-The `data/`, `wizard/`, `controllers/`, `static/`, and `i18n/` directories are not yet present and will be added if needed.
+- **Frontend UI tech stack:** frontend pages use **standard Odoo XML views only** (`list`, `form`, `search`), alongside QWeb XML for printable reports (`report/project_summary_report.xml`). No OWL/JavaScript/SCSS frontend code is used.
+- The `data/`, `wizard/`, `controllers/`, `static/`, and `i18n/` directories are not yet present and will be added if needed.
 
 The audit also found no repository-defined Docker setup, CI workflow, or Python dependency manifest (local Odoo 19 testing uses `odoo.conf` and `projectops_dev`).
 
