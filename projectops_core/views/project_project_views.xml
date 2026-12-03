@@ -367,6 +367,14 @@
                     </group>
                 </page>
             </xpath>
+            <xpath expr="//form/sheet/notebook/page[@name='projectops_worklogs']" position="after">
+                <page name="projectops_expenses" string="Expenses">
+                    <group string="Expenses" col="1">
+                        <field name="expense_ids" mode="list,form" nolabel="1"
+                            context="{'default_project_id': id, 'list_view_ref': 'projectops_core.expense_view_list', 'form_view_ref': 'projectops_core.expense_view_form'}"/>
+                    </group>
+                </page>
+           </xpath>
         </field>
     </record>
 

@@ -17,6 +17,32 @@ EXPENSE_STATE_TO_STATUS = {
 class HrExpense(models.Model):
     _inherit = 'hr.expense'
 
+    def _is_projectops_finance_only(self):
+        """Finance access is read-only unless the user also has manager authority."""
+        if self.env.su:
+            return False
+        user = self.env.user
+        return (
+            user.has_group('projectops_core.group_projectops_finance')
+            and not user.has_group('projectops_core.group_projectops_project_manager')
+            and not user.has_group('projectops_core.group_projectops_manager')
+        )
+
+    def _check_projectops_expense_mutation(self):
+        if self._is_projectops_finance_only():
+            raise AccessError(self.env._("Finance Officers have read-only access to expenses."))
+
+    def _check_access(self, operation):
+        # ACLs are additive, so the Team Member CRUD ACL would otherwise grant
+        # Finance Officers mutation rights. Keep this check in Odoo's central
+        # access path so check_access(), has_access(), and access-right checks
+        # all report the same effective permission.
+        if operation in ('create', 'write', 'unlink') and self._is_projectops_finance_only():
+            return self, lambda: AccessError(
+                self.env._("Finance Officers have read-only access to expenses.")
+            )
+        return super()._check_access(operation)
+
     project_id = fields.Many2one(
         'project.project',
         string='Project',
@@ -91,6 +117,98 @@ class HrExpense(models.Model):
         groups='projectops_core.group_projectops_project_manager,projectops_core.group_projectops_finance',
         help='Approved expense cost in expense currency. Zero until approved.',
     )
+    projectops_finance_readonly = fields.Boolean(
+        string='Finance Read-Only',
+        compute='_compute_projectops_finance_readonly',
+        readonly=True,
+        help='Whether the current user has Finance-only, read-only expense access.',
+    )
+    projectops_can_submit = fields.Boolean(
+        string='Can Submit ProjectOps Expense',
+        compute='_compute_projectops_workflow_visibility',
+        readonly=True,
+    )
+    projectops_can_review = fields.Boolean(
+        string='Can Review ProjectOps Expense',
+        compute='_compute_projectops_workflow_visibility',
+        readonly=True,
+    )
+    projectops_can_reset = fields.Boolean(
+        string='Can Reset ProjectOps Expense',
+        compute='_compute_projectops_workflow_visibility',
+        readonly=True,
+    )
+
+    @api.depends_context('uid')
+    def _compute_projectops_finance_readonly(self):
+        finance_only = self._is_projectops_finance_only()
+        for expense in self:
+            expense.projectops_finance_readonly = finance_only
+
+    @api.depends_context('uid')
+    @api.depends('status', 'submitter_user_id', 'employee_id', 'project_id', 'project_id.owner_user_id')
+    def _compute_projectops_workflow_visibility(self):
+        user = self.env.user
+        is_project_manager = user.has_group('projectops_core.group_projectops_project_manager')
+        is_operations_manager = user.has_group('projectops_core.group_projectops_manager')
+        finance_only = self._is_projectops_finance_only()
+        for expense in self:
+            expense.projectops_can_submit = bool(
+                expense.status == 'draft'
+                and not finance_only
+                and expense.has_access('write')
+                and (is_project_manager or expense.submitter_user_id == user or expense.employee_id.user_id == user)
+            )
+            reviewer_authorized = False
+            if not finance_only:
+                if is_operations_manager:
+                    reviewer_authorized = True
+                elif is_project_manager:
+                    reviewer_authorized = expense.project_id.owner_user_id == user or bool(
+                        self.env['projectops.assignment'].sudo().search_count([
+                            ('project_id', '=', expense.project_id.id),
+                            ('user_id', '=', user.id),
+                            ('project_role', '=', 'manager'),
+                            ('active', '=', True),
+                        ])
+                    )
+            can_review = False
+            if (
+                expense.status == 'submitted'
+                and not finance_only
+                and expense.submitter_user_id != user
+                and expense.employee_id.user_id != user
+            ):
+                can_review = reviewer_authorized
+            expense.projectops_can_review = can_review
+            can_reset = False
+            if expense.status == 'rejected' and not finance_only:
+                can_reset = (
+                    expense.submitter_user_id == user
+                    or expense.employee_id.user_id == user
+                    or reviewer_authorized
+                )
+            expense.projectops_can_reset = can_reset
+
+    def action_open_review_wizard(self, decision=None):
+        self.ensure_one()
+        decision = decision or self.env.context.get('decision')
+        if decision not in ('approved', 'rejected'):
+            raise UserError("The review decision must be approved or rejected.")
+        if not self.projectops_can_review:
+            raise AccessError("You are not authorized to review this expense.")
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Review Expense"),
+            'res_model': 'projectops.expense.review.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                **self.env.context,
+                'default_expense_id': self.id,
+                'default_decision': decision,
+            },
+        }
 
     @api.depends('employee_id.user_id')
     def _compute_submitter_user_id(self):
@@ -159,6 +277,7 @@ class HrExpense(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        self._check_projectops_expense_mutation()
         allow_transition = self.env.context.get('_projectops_workflow_transition')
         is_manager = self.env.user.has_group('projectops_core.group_projectops_project_manager')
         cleaned_vals_list = []
@@ -189,6 +308,7 @@ class HrExpense(models.Model):
         return super().create(cleaned_vals_list)
 
     def write(self, vals):
+        self._check_projectops_expense_mutation()
         if not self.env.su:
             self.check_access('write')
         allow_transition = self.env.context.get('_projectops_workflow_transition')
@@ -208,6 +328,7 @@ class HrExpense(models.Model):
 
     @api.ondelete(at_uninstall=False)
     def _unlink_only_draft_expenses(self):
+        self._check_projectops_expense_mutation()
         if not self.env.su:
             self.check_access('unlink')
         for record in self:
@@ -215,6 +336,7 @@ class HrExpense(models.Model):
                 raise UserError("Only draft expenses can be deleted.")
 
     def action_submit(self):
+        self._check_projectops_expense_mutation()
         self.check_access('write')
         is_manager = self.env.user.has_group('projectops_core.group_projectops_project_manager')
         for expense in self:
@@ -239,6 +361,7 @@ class HrExpense(models.Model):
             })
 
     def _review_expenses(self, decision, comment=False):
+        self._check_projectops_expense_mutation()
         self.check_access('write')
         approval_log = self.env['projectops.approval.log']
         target_approval_state = 'approved' if decision == 'approved' else 'refused'
@@ -271,6 +394,7 @@ class HrExpense(models.Model):
 
     def action_reset_to_draft(self):
         """Reset rejected expenses back to draft for editing and resubmission."""
+        self._check_projectops_expense_mutation()
         self.check_access('read')
         approval_log = self.env['projectops.approval.log']
         for expense in self:
@@ -286,6 +410,53 @@ class HrExpense(models.Model):
                 'status': 'draft',
                 'approval_state': False,
             })
+
+    # Native hr.expense entry points that can mutate an expense or start a
+    # mutation wizard. Guard these as well because some paths use sudo or
+    # defer the actual write to a transient model.
+    def action_refuse(self):
+        self._check_projectops_expense_mutation()
+        return super().action_refuse()
+
+    def action_post(self):
+        self._check_projectops_expense_mutation()
+        return super().action_post()
+
+    def action_pay(self):
+        self._check_projectops_expense_mutation()
+        return super().action_pay()
+
+    def action_reset(self):
+        self._check_projectops_expense_mutation()
+        return super().action_reset()
+
+    def attach_document(self, **kwargs):
+        self._check_projectops_expense_mutation()
+        return super().attach_document(**kwargs)
+
+    def action_approve_duplicates(self):
+        self._check_projectops_expense_mutation()
+        return super().action_approve_duplicates()
+
+    def action_split_wizard(self):
+        self._check_projectops_expense_mutation()
+        return super().action_split_wizard()
+
+    def _do_approve(self, check=True):
+        self._check_projectops_expense_mutation()
+        return super()._do_approve(check=check)
+
+    def _do_refuse(self, reason):
+        self._check_projectops_expense_mutation()
+        return super()._do_refuse(reason)
+
+    def _do_reset_approval(self):
+        self._check_projectops_expense_mutation()
+        return super()._do_reset_approval()
+
+    def message_post(self, *args, **kwargs):
+        self._check_projectops_expense_mutation()
+        return super().message_post(*args, **kwargs)
 
     def _get_effective_amount_and_currency(self):
         """Return (amount, currency) for the expense, preferring transaction currency if set."""
