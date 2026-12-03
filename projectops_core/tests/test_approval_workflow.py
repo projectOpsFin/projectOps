@@ -296,3 +296,33 @@ class TestApprovalWorkflow(TransactionCase):
 
         exp.with_user(self.user_pm_other).action_approve()
         self.assertEqual(exp.status, 'approved')
+
+    def test_expense_review_eligibility_matches_reviewer_policy(self):
+        expense = self._create_expense(self.user_member_1, name='Eligibility check')
+        expense.with_user(self.user_member_1).action_submit()
+
+        # The project owner can review; an unrelated PM cannot.
+        self.assertTrue(expense.with_user(self.user_pm).projectops_can_review)
+        self.assertFalse(expense.with_user(self.user_pm_other).projectops_can_review)
+
+        assignment = self.env['projectops.assignment'].with_user(self.user_pm).create({
+            'project_id': self.project.id,
+            'user_id': self.user_pm_other.id,
+            'project_role': 'manager',
+            'active': True,
+        })
+        self.assertTrue(expense.with_user(self.user_pm_other).projectops_can_review)
+
+        assignment.with_user(self.user_pm).write({'active': False})
+        self.assertFalse(expense.with_user(self.user_pm_other).projectops_can_review)
+
+        assignment.with_user(self.user_pm).write({'active': True, 'project_role': 'member'})
+        self.assertFalse(expense.with_user(self.user_pm_other).projectops_can_review)
+
+        self.assertTrue(expense.with_user(self.user_ops).projectops_can_review)
+        self.assertFalse(expense.with_user(self.user_member_2).projectops_can_review)
+        self.assertFalse(expense.with_user(self.user_finance).projectops_can_review)
+
+        own_expense = self._create_expense(self.user_pm, name='Self review check')
+        own_expense.with_user(self.user_pm).action_submit()
+        self.assertFalse(own_expense.with_user(self.user_pm).projectops_can_review)

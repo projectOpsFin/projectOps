@@ -27,18 +27,20 @@
                 <header>
                     <button name="action_submit" string="Submit for Approval" type="object"
                             class="oe_highlight" invisible="status != 'draft'"/>
-                    <button name="action_approve" string="Approve" type="object"
-                            class="oe_highlight"
-                            groups="projectops_core.group_projectops_project_manager"
-                            invisible="status != 'submitted'"/>
-                    <button name="action_reject" string="Reject" type="object"
-                            groups="projectops_core.group_projectops_project_manager"
-                            invisible="status != 'submitted'"/>
+                    <button name="action_open_review_wizard" string="Approve" type="object"
+                            groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_manager"
+                            context="{'decision': 'approved'}"
+                            invisible="status != 'submitted' or not projectops_can_review"/>
+                    <button name="action_open_review_wizard" string="Reject" type="object"
+                            groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_manager"
+                            context="{'decision': 'rejected'}"
+                            invisible="status != 'submitted' or not projectops_can_review"/>
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object"
                             invisible="status != 'rejected'"/>
                 </header>
                 <sheet>
                     <field name="readonly_timesheet" invisible="1"/>
+                    <field name="projectops_can_review" invisible="1"/>
                     <field name="currency_id" invisible="1"/>
                     <group>
                         <group string="Work Details">
@@ -56,6 +58,23 @@
                             <field name="hourly_rate_snapshot" string="Hourly Rate Snapshot" readonly="1"/>
                         </group>
                     </group>
+                    <notebook>
+                        <page string="Approval History" name="approval_history">
+                            <div class="text-muted" invisible="approval_log_ids">
+                                No approval decisions have been recorded.
+                            </div>
+                            <field name="approval_log_ids" readonly="1">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="approver_user_id" string="Reviewer"/>
+                                    <field name="decision" string="Decision" widget="badge"
+                                           decoration-success="decision == 'approved'"
+                                           decoration-danger="decision == 'rejected'"/>
+                                    <field name="decided_at" string="Decision Date"/>
+                                    <field name="comment" string="Comment"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>
@@ -116,5 +135,67 @@
         <field name="view_mode">form</field>
         <field name="view_id" ref="worklog_view_form"/>
         <field name="act_window_id" ref="action_projectops_worklogs"/>
+    </record>
+
+    <record id="pending_worklog_view_list" model="ir.ui.view">
+        <field name="name">account.analytic.line.list.projectops.pending</field>
+        <field name="model">account.analytic.line</field>
+        <field name="arch" type="xml">
+            <list string="Pending Worklogs">
+                <field name="name" string="Worklog"/>
+                <field name="employee_id" string="Employee"/>
+                <field name="project_id" string="Project"/>
+                <field name="date" string="Date"/>
+                <field name="unit_amount" string="Hours" sum="Total Hours"/>
+                <field name="status" string="Status" widget="badge"
+                       decoration-warning="status == 'submitted'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="pending_worklog_view_search" model="ir.ui.view">
+        <field name="name">account.analytic.line.search.projectops.pending</field>
+        <field name="model">account.analytic.line</field>
+        <field name="arch" type="xml">
+            <search string="Search Pending Worklogs">
+                <field name="name" string="Worklog"/>
+                <field name="project_id" string="Project"/>
+                <field name="employee_id" string="Employee"/>
+                <field name="date" string="Date"/>
+                <filter string="Pending Worklogs" name="pending_worklogs"
+                        domain="[('status', '=', 'submitted')]"/>
+                <group>
+                    <filter string="Project" name="pending_group_project"
+                            context="{'group_by': 'project_id'}"/>
+                    <filter string="Employee" name="pending_group_employee"
+                            context="{'group_by': 'employee_id'}"/>
+                    <filter string="Date" name="pending_group_date"
+                            context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_projectops_pending_worklogs" model="ir.actions.act_window">
+        <field name="name">Pending Worklogs</field>
+        <field name="res_model">account.analytic.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="pending_worklog_view_search"/>
+        <field name="domain">[('status', '=', 'submitted'), '|', '&amp;', ('user_id', '!=', False), ('user_id', '!=', uid), '&amp;', ('user_id', '=', False), ('employee_id.user_id', '!=', uid)]</field>
+        <field name="target">current</field>
+    </record>
+
+    <record id="action_projectops_pending_worklogs_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="pending_worklog_view_list"/>
+        <field name="act_window_id" ref="action_projectops_pending_worklogs"/>
+    </record>
+
+    <record id="action_projectops_pending_worklogs_view_form" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="worklog_view_form"/>
+        <field name="act_window_id" ref="action_projectops_pending_worklogs"/>
     </record>
 </odoo>

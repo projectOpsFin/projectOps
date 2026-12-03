@@ -215,7 +215,7 @@
             <field name="name">ProjectOps: Team Member read own worklogs on assigned projects</field>
             <field name="model_id" ref="analytic.model_account_analytic_line"/>
             <field name="groups" eval="[(4, ref('group_projectops_team_member'))]"/>
-            <field name="domain_force">[('project_id', '!=', False), ('user_id', '=', user.id), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assigned_user_ids', 'in', [user.id])]</field>
+            <field name="domain_force">[('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_manager') else ['|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_project_manager') else [('project_id', '!=', False), ('user_id', '=', user.id), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assigned_user_ids', 'in', [user.id])]</field>
             <field name="perm_read" eval="1"/>
             <field name="perm_write" eval="0"/>
             <field name="perm_create" eval="0"/>
@@ -226,7 +226,7 @@
             <field name="name">ProjectOps: Team Member manage own draft worklogs on assigned projects</field>
             <field name="model_id" ref="analytic.model_account_analytic_line"/>
             <field name="groups" eval="[(4, ref('group_projectops_team_member'))]"/>
-            <field name="domain_force">[('project_id', '!=', False), ('user_id', '=', user.id), ('status', '=', 'draft'), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assigned_user_ids', 'in', [user.id])]</field>
+            <field name="domain_force">[('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_manager') else [('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_project_manager') else [('project_id', '!=', False), ('user_id', '=', user.id), ('status', '=', 'draft'), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assigned_user_ids', 'in', [user.id])]</field>
             <field name="perm_read" eval="0"/>
             <field name="perm_write" eval="1"/>
             <field name="perm_create" eval="1"/>
@@ -282,7 +282,7 @@
             <field name="name">ProjectOps: Team Member read own expenses on assigned projects</field>
             <field name="model_id" ref="hr_expense.model_hr_expense"/>
             <field name="groups" eval="[(4, ref('group_projectops_team_member'))]"/>
-            <field name="domain_force">[('submitter_user_id', '=', user.id), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assigned_user_ids', 'in', [user.id])]</field>
+            <field name="domain_force">[('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_manager') else [('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_project_manager') else [('submitter_user_id', '=', user.id), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assigned_user_ids', 'in', [user.id])]</field>
             <field name="perm_read" eval="1"/>
             <field name="perm_write" eval="0"/>
             <field name="perm_create" eval="0"/>
@@ -293,7 +293,7 @@
             <field name="name">ProjectOps: Team Member manage own draft expenses on assigned projects</field>
             <field name="model_id" ref="hr_expense.model_hr_expense"/>
             <field name="groups" eval="[(4, ref('group_projectops_team_member'))]"/>
-            <field name="domain_force">[('submitter_user_id', '=', user.id), ('status', '=', 'draft'), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assigned_user_ids', 'in', [user.id])]</field>
+            <field name="domain_force">[('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_manager') else [('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_project_manager') else [('submitter_user_id', '=', user.id), ('status', '=', 'draft'), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assigned_user_ids', 'in', [user.id])]</field>
             <field name="perm_read" eval="0"/>
             <field name="perm_write" eval="1"/>
             <field name="perm_create" eval="1"/>
@@ -349,7 +349,7 @@
             <field name="name">ProjectOps: Team Member read own approval logs</field>
             <field name="model_id" ref="model_projectops_approval_log"/>
             <field name="groups" eval="[(4, ref('group_projectops_team_member'))]"/>
-            <field name="domain_force">['&amp;', '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assigned_user_ids', 'in', [user.id]), '|', ('worklog_id.user_id', '=', user.id), ('expense_id.submitter_user_id', '=', user.id)]</field>
+            <field name="domain_force">[('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_manager') else [('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_project_manager') else ['&amp;', '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assigned_user_ids', 'in', [user.id]), '|', ('worklog_id.user_id', '=', user.id), ('expense_id.submitter_user_id', '=', user.id)]</field>
             <field name="perm_read" eval="1"/>
             <field name="perm_write" eval="0"/>
             <field name="perm_create" eval="0"/>
@@ -447,6 +447,119 @@
             <field name="perm_write" eval="1"/>
             <field name="perm_create" eval="1"/>
             <field name="perm_unlink" eval="1"/>
+        </record>
+
+    </data>
+
+    <data noupdate="0">
+
+        <!-- ================================================= -->
+        <!-- WORKLOG READ RULES                                -->
+        <!-- ================================================= -->
+
+        <!-- Finance and Operations Managers retain global read access -->
+        <record id="rule_projectops_worklog_manager_finance_read" model="ir.rule">
+            <field name="name">ProjectOps: Finance and Operations Managers read all worklogs</field>
+            <field name="groups" eval="[(6, 0, [ref('group_projectops_finance'), ref('group_projectops_manager')])]"/>
+            <field name="domain_force">[('project_id', '!=', False)]</field>
+        </record>
+
+        <!-- Project Managers read only worklogs on projects they own or manage -->
+        <record id="rule_projectops_worklog_project_manager_read" model="ir.rule">
+            <field name="name">ProjectOps: Project Manager read worklogs on managed projects</field>
+            <field name="model_id" ref="analytic.model_account_analytic_line"/>
+            <field name="groups" eval="[(4, ref('group_projectops_project_manager'))]"/>
+            <field name="domain_force">['&amp;', ('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="0"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+
+        <!-- ================================================= -->
+        <!-- WORKLOG WRITE RULES                               -->
+        <!-- ================================================= -->
+
+        <!-- Operations Managers retain global management access -->
+        <record id="rule_projectops_worklog_manager_write" model="ir.rule">
+            <field name="groups" eval="[(6, 0, [ref('group_projectops_manager')])]"/>
+        </record>
+
+        <!-- Project Managers manage worklogs only on their projects -->
+        <record id="rule_projectops_worklog_project_manager_write" model="ir.rule">
+            <field name="name">ProjectOps: Project Manager manage worklogs on managed projects</field>
+            <field name="model_id" ref="analytic.model_account_analytic_line"/>
+            <field name="groups" eval="[(4, ref('group_projectops_project_manager'))]"/>
+            <field name="domain_force">['&amp;', ('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])]</field>
+            <field name="perm_read" eval="0"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
+
+        <!-- ================================================= -->
+        <!-- EXPENSE READ RULES                                -->
+        <!-- ================================================= -->
+
+        <!-- Finance and Operations Managers retain global read access -->
+        <record id="rule_projectops_expense_manager_finance_read" model="ir.rule">
+            <field name="name">ProjectOps: Finance and Operations Managers read all expenses</field>
+            <field name="groups" eval="[(6, 0, [ref('group_projectops_finance'), ref('group_projectops_manager')])]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+
+        <!-- Project Managers read expenses only on projects they own or manage -->
+        <record id="rule_projectops_expense_project_manager_read" model="ir.rule">
+            <field name="name">ProjectOps: Project Manager read expenses on managed projects</field>
+            <field name="model_id" ref="hr_expense.model_hr_expense"/>
+            <field name="groups" eval="[(4, ref('group_projectops_project_manager'))]"/>
+            <field name="domain_force">['&amp;', ('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="0"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+
+        <!-- ================================================= -->
+        <!-- EXPENSE WRITE RULES                               -->
+        <!-- ================================================= -->
+
+        <!-- Operations Managers retain global management access -->
+        <record id="rule_projectops_expense_manager_write" model="ir.rule">
+            <field name="groups" eval="[(6, 0, [ref('group_projectops_manager')])]"/>
+        </record>
+
+        <!-- Project Managers manage expenses only on their projects -->
+        <record id="rule_projectops_expense_project_manager_write" model="ir.rule">
+            <field name="name">ProjectOps: Project Manager manage expenses on managed projects</field>
+            <field name="model_id" ref="hr_expense.model_hr_expense"/>
+            <field name="groups" eval="[(4, ref('group_projectops_project_manager'))]"/>
+            <field name="domain_force">['&amp;', ('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])]</field>
+            <field name="perm_read" eval="0"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
+
+        <!-- ================================================= -->
+        <!-- APPROVAL HISTORY READ RULES                       -->
+        <!-- ================================================= -->
+
+        <!-- Finance and Operations Managers retain global history access -->
+        <record id="rule_projectops_approval_log_manager_finance" model="ir.rule">
+            <field name="groups" eval="[(6, 0, [ref('group_projectops_finance'), ref('group_projectops_manager')])]"/>
+        </record>
+
+        <!-- Project Managers see history only for projects they own or manage -->
+        <record id="rule_projectops_approval_log_project_manager" model="ir.rule">
+            <field name="name">ProjectOps: Project Manager read approval history on managed projects</field>
+            <field name="model_id" ref="model_projectops_approval_log"/>
+            <field name="groups" eval="[(4, ref('group_projectops_project_manager'))]"/>
+            <field name="domain_force">['&amp;', ('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="0"/>
+            <field name="perm_unlink" eval="0"/>
         </record>
 
     </data>

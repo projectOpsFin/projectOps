@@ -47,6 +47,57 @@ class AccountAnalyticLine(models.Model):
         readonly=True,
         help='Chronological record of approval and rejection decisions for this worklog.',
     )
+    projectops_can_review = fields.Boolean(
+        string='Can Review ProjectOps Worklog',
+        compute='_compute_projectops_can_review',
+        readonly=True,
+    )
+
+    @api.depends_context('uid')
+    @api.depends(
+        'status', 'user_id', 'employee_id', 'employee_id.user_id',
+        'project_id', 'project_id.owner_user_id', 'project_id.assignment_ids',
+        'project_id.assignment_ids.user_id', 'project_id.assignment_ids.project_role',
+        'project_id.assignment_ids.active',
+    )
+    def _compute_projectops_can_review(self):
+        user = self.env.user
+        for worklog in self:
+            can_review = False
+            submitter = worklog.user_id or worklog.employee_id.user_id
+            if (
+                worklog.status == 'submitted'
+                and worklog.project_id
+                and submitter != user
+                and worklog.has_access('write')
+            ):
+                try:
+                    self.env['projectops.approval.log']._check_reviewer_authorized(worklog.project_id)
+                    can_review = True
+                except AccessError:
+                    pass
+            worklog.projectops_can_review = can_review
+
+    def action_open_review_wizard(self, decision=None):
+        self.ensure_one()
+        decision = decision or self.env.context.get('decision')
+        if decision not in ('approved', 'rejected'):
+            raise UserError("The review decision must be approved or rejected.")
+        if not self.projectops_can_review:
+            raise AccessError("You are not authorized to review this worklog.")
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Review Worklog"),
+            'res_model': 'projectops.worklog.review.wizard',
+            'view_mode': 'form',
+            'view_id': self.env.ref('projectops_core.worklog_review_wizard_view_form').id,
+            'target': 'new',
+            'context': {
+                **self.env.context,
+                'default_worklog_id': self.id,
+                'default_decision': decision,
+            },
+        }
 
     @api.constrains('unit_amount', 'project_id')
     def _check_worklog_hours_positive(self):
