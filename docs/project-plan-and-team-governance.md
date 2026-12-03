@@ -132,6 +132,46 @@ The ten phases below provide the recommended lifecycle. Activities may overlap w
 
 Security, validation, and testing must be developed alongside features, not postponed. Independent work can proceed in parallel after shared models and interfaces are agreed.
 
+## 4. Current UX and Reporting Roadmap
+
+Customer, Project, delivery, Worklog, Expense, and approval-queue interfaces are present in the module. The next UX task is the project-level **Cost & Budget Summary**. This is a view-only integration of existing backend computations, not a new calculation feature.
+
+### Next task: Project Cost & Budget Summary
+
+**Target files:**
+
+- `projectops_core/views/project_project_views.xml` — extend the existing `projectops_core.projectops_project_view_form` only.
+- `docs/implementation-status.md` and this roadmap — update after implementation and runtime verification.
+
+**Display, using the existing `project.currency_id` and computed fields:**
+
+- `recorded_labour_cost`
+- `recorded_expense_cost`
+- `recorded_project_cost`
+- `remaining_budget`
+- `budget_utilization`
+- `is_over_budget`
+- `estimated_contribution`
+
+Show the values in a clearly labeled **Cost & Budget Summary** area on the existing Project form, adjacent to the existing Financial Planning inputs. Use monetary widgets tied to `currency_id` where the field type supports them; show utilization as a percentage and the over-budget flag clearly. Keep the existing inputs (`contract_value`, `cost_budget`, `currency_id`) distinct from computed results. Do not add duplicate formulas or change the Project List, workspace tabs, or backend.
+
+**Access and implementation checks:**
+
+1. Reconfirm each field declaration and its `groups` restriction in `models/project_project.py` before adding it to XML. In particular, preserve the Project Manager/Finance/Operations restrictions on commercial values.
+2. Reuse the existing Project form view and notebook; do not create a second form, another notebook, or new model fields.
+3. Validate that all referenced fields exist, XML parses, and the existing Overview, Milestones & Tasks, Team, Worklogs, Expenses, Description, and Settings content remains intact.
+4. Upgrade `projectops_core` in the intended development database, then verify as Project Manager, Finance Officer, Operations Manager, and Team Member that permitted users see the summary and Team Members cannot access restricted values.
+5. Compare displayed values against backend-computed values for a project with approved worklogs and expenses, including a within-budget and over-budget case. Report the actual test outcome; static validation alone is not runtime verification.
+
+**Completion condition:** the summary displays the backend values in the project currency for authorized roles, denied roles cannot read restricted values, no calculation is duplicated, and all existing Project form behavior remains available.
+
+### Subsequent tasks
+
+1. **Billing and Payment UI:** inspect actual custom `projectops.invoice` and `projectops.payment` fields, methods, ACLs, and rules; implement dedicated list/search/form views and actions; connect existing Billing and Payments menus. Do not substitute native accounting models or claim accounting reconciliation.
+2. **Financial Summary:** after billing/payment screens and project cost summary are verified, decide whether the existing Financial Summary menu should open a project-specific or portfolio-level view. Reuse existing computations and preserve financial field groups.
+3. **Dashboard and Project Health UI:** inspect existing dashboard data methods and health fields; design the smallest project/portfolio views that expose supported metrics, explain health triggers, and honor field-level and record-level security.
+4. **Integration and handover:** upgrade and test the integrated module across roles, complete end-to-end customer-to-project-to-approval-to-cost-to-billing scenarios, then update setup/user documentation and acceptance evidence.
+
 ## 5. Team Structure and Responsibilities
 
 | Member | Primary role | Main responsibility |
