@@ -27,11 +27,20 @@
                 <header>
                     <button name="action_submit" string="Submit for Approval" type="object"
                             class="oe_highlight" invisible="status != 'draft'"/>
+                    <button name="action_open_review_wizard" string="Approve" type="object"
+                            groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_manager"
+                            context="{'decision': 'approved'}"
+                            invisible="status != 'submitted' or not projectops_can_review"/>
+                    <button name="action_open_review_wizard" string="Reject" type="object"
+                            groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_manager"
+                            context="{'decision': 'rejected'}"
+                            invisible="status != 'submitted' or not projectops_can_review"/>
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object"
                             invisible="status != 'rejected'"/>
                 </header>
                 <sheet>
                     <field name="readonly_timesheet" invisible="1"/>
+                    <field name="projectops_can_review" invisible="1"/>
                     <field name="currency_id" invisible="1"/>
                     <group>
                         <group string="Work Details">
