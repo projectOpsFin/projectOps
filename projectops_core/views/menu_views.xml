@@ -105,6 +105,15 @@
         sequence="10"
     />
 
+    <menuitem
+        id="menu_projectops_pending_expenses"
+        name="Expenses"
+        parent="menu_projectops_approvals"
+        action="action_projectops_pending_expenses"
+        groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_manager"
+        sequence="20"
+    />
+
     <!-- 4. Financial Management -->
     <menuitem
         id="menu_projectops_financial_management"
