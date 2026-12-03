@@ -68,7 +68,7 @@
     <!-- 3. Time & Expenses -->
     <menuitem
         id="menu_projectops_time_expenses"
-        name="Time &amp; Expenses"
+        name="Time &amp; Expense"
         parent="menu_projectops_root"
         sequence="30"
     />
@@ -83,10 +83,17 @@
 
     <menuitem
         id="menu_projectops_expenses"
-        name="Expenses"
+        name="Expense"
         parent="menu_projectops_time_expenses"
         action="action_projectops_expenses"
         sequence="20"
+    />
+
+    <menuitem
+        id="menu_projectops_workflow"
+        name="Workflow"
+        parent="menu_projectops_time_expenses"
+        sequence="25"
     />
 
     <menuitem
