@@ -134,43 +134,39 @@ Security, validation, and testing must be developed alongside features, not post
 
 ## 4. Current UX and Reporting Roadmap
 
-Customer, Project, delivery, Worklog, Expense, and approval-queue interfaces are present in the module. The next UX task is the project-level **Cost & Budget Summary**. This is a view-only integration of existing backend computations, not a new calculation feature.
+Customer, Project, delivery, Worklog, Expense, approval-queue, and project Financial Summary interfaces are present in the module. The Financial Summary is a view-only presentation of existing backend computations, not a new calculation feature. The next UX task is **Billing and Payment UI**.
 
-### Next task: Project Cost & Budget Summary
+### Completed: Project Cost & Budget Summary
 
-**Target files:**
+The existing `projectops_core.projectops_project_view_form` now has a Financial Summary page after Expenses and before the native Description page. It displays `recorded_labour_cost`, `recorded_expense_cost`, `recorded_project_cost`, `cost_budget`, `remaining_budget`, `budget_utilization`, `is_over_budget`, `contract_value`, and `estimated_contribution`. Monetary widgets use `currency_id`; utilization displays the backend’s 0–100 value with a literal percent sign rather than a percentage widget that would multiply it. The page is group-restricted to Project Manager and Finance; Operations Managers inherit both groups. Source implementation is committed, but an Odoo module upgrade and runtime role checks remain unverified.
 
-- `projectops_core/views/project_project_views.xml` — extend the existing `projectops_core.projectops_project_view_form` only.
-- `docs/implementation-status.md` and this roadmap — update after implementation and runtime verification.
+### Next task: Billing and Payment UI
 
-**Display, using the existing `project.currency_id` and computed fields:**
+**Purpose:** Make existing ProjectOps billing and payment records usable through the existing Financial Management navigation. The backend models already exist; this phase is view/action/menu integration, not an accounting integration or new payment business logic.
 
-- `recorded_labour_cost`
-- `recorded_expense_cost`
-- `recorded_project_cost`
-- `remaining_budget`
-- `budget_utilization`
-- `is_over_budget`
-- `estimated_contribution`
+**First, inspect before implementation:**
 
-Show the values in a clearly labeled **Cost & Budget Summary** area on the existing Project form, adjacent to the existing Financial Planning inputs. Use monetary widgets tied to `currency_id` where the field type supports them; show utilization as a percentage and the over-budget flag clearly. Keep the existing inputs (`contract_value`, `cost_budget`, `currency_id`) distinct from computed results. Do not add duplicate formulas or change the Project List, workspace tabs, or backend.
+- Read the current `docs/` business and implementation references.
+- Inspect `models/projectops_invoice.py`, `models/projectops_payment.py`, `models/project_project.py`, their tests, ACLs, record rules, and relevant methods.
+- Inspect `views/menu_views.xml`, existing actions/views, and `__manifest__.py` load order.
+- Confirm exact model fields, states, relations, amount/currency fields, payment-to-invoice behavior, editability, and role permissions from source. Do not infer these from menu labels or requirements.
+- Check whether invoice and payment form views already exist; do not create duplicate actions or screens.
 
-**Access and implementation checks:**
+**Proposed UI scope after inspection:**
 
-1. Reconfirm each field declaration and its `groups` restriction in `models/project_project.py` before adding it to XML. In particular, preserve the Project Manager/Finance/Operations restrictions on commercial values.
-2. Reuse the existing Project form view and notebook; do not create a second form, another notebook, or new model fields.
-3. Validate that all referenced fields exist, XML parses, and the existing Overview, Milestones & Tasks, Team, Worklogs, Expenses, Description, and Settings content remains intact.
-4. Upgrade `projectops_core` in the intended development database, then verify as Project Manager, Finance Officer, Operations Manager, and Team Member that permitted users see the summary and Team Members cannot access restricted values.
-5. Compare displayed values against backend-computed values for a project with approved worklogs and expenses, including a within-budget and over-budget case. Report the actual test outcome; static validation alone is not runtime verification.
+- Implement dedicated list/search/form views and window actions for `projectops.invoice` and `projectops.payment` only if current source confirms those screens are absent and needed.
+- Connect the existing `menu_projectops_billing` and `menu_projectops_payments` placeholders under `menu_projectops_financial_management`; preserve their XML IDs and hierarchy.
+- Reuse existing model fields and methods. Keep amount fields paired with their actual currency fields. Do not substitute Odoo `account.move`/`account.payment` or imply accounting reconciliation.
+- Preserve existing ACLs and record rules. Menu groups are not a replacement for model security.
+- Do not yet assign behavior to `menu_projectops_financial_summary`; first decide whether it should represent project-specific, portfolio-level, or report navigation, since project-level summary already appears on the Project form.
 
-**Completion condition:** the summary displays the backend values in the project currency for authorized roles, denied roles cannot read restricted values, no calculation is duplicated, and all existing Project form behavior remains available.
+**Acceptance checks:** validate every field, method, action, menu and group reference; XML syntax and manifest order; ensure list/form actions target the custom ProjectOps models; test authorized role access and record visibility; upgrade the module and exercise invoice creation/viewing, payment entry, partial payment, balance/status recalculation, and existing Project Summary behavior where permitted. Report static and runtime results separately.
 
 ### Subsequent tasks
 
-1. **Billing and Payment UI:** inspect actual custom `projectops.invoice` and `projectops.payment` fields, methods, ACLs, and rules; implement dedicated list/search/form views and actions; connect existing Billing and Payments menus. Do not substitute native accounting models or claim accounting reconciliation.
-2. **Financial Summary:** after billing/payment screens and project cost summary are verified, decide whether the existing Financial Summary menu should open a project-specific or portfolio-level view. Reuse existing computations and preserve financial field groups.
-3. **Dashboard and Project Health UI:** inspect existing dashboard data methods and health fields; design the smallest project/portfolio views that expose supported metrics, explain health triggers, and honor field-level and record-level security.
-4. **Integration and handover:** upgrade and test the integrated module across roles, complete end-to-end customer-to-project-to-approval-to-cost-to-billing scenarios, then update setup/user documentation and acceptance evidence.
+1. Decide the destination and purpose of the Financial Summary menu.
+2. Implement Dashboard and Project Health UI from existing backend data methods, after inspecting their fields and security.
+3. Complete role-based integration, acceptance testing, documentation, and handover.
 
 ## 5. Team Structure and Responsibilities
 

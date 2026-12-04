@@ -527,12 +527,12 @@ These implemented method names are important integration points; inspect source 
 
 ## 7. Current Contracts and Remaining UI Work
 
-Backend contracts below have been implemented. The principal remaining work is the presentation layer for cost/budget, billing/payments, and dashboard/health information. Confirm any proposed contract change with the model owner before implementation.
+Backend contracts below have been implemented. The Project form Financial Summary page now presents the existing cost and budget values. Remaining presentation work includes Billing/Payments and dashboard/health UI. Confirm any proposed contract change with the model owner before implementation.
 
-1. Add a read-only Project Cost & Budget Summary to the existing Project workspace using existing computed fields and their field-level groups.
-2. Add list/search/form views and actions for the custom `projectops.invoice` and `projectops.payment` models, then connect existing Financial Management menus.
-3. Agree on and implement the dashboard/health UI using existing backend APIs, without duplicating calculations or exposing restricted financial indicators.
-4. Run module upgrade and role-based end-to-end acceptance checks for recent view/menu integrations; static checks alone do not confirm runtime behavior.
+1. **Complete:** The existing Project form contains a read-only Financial Summary page using existing computed fields and their field-level groups.
+2. **Next:** Inspect the actual `projectops.invoice` and `projectops.payment` fields, methods, ACLs, and record rules before designing views/actions and connecting the Financial Management menus.
+3. **Following:** Agree on and implement dashboard/health UI using existing backend APIs, without duplicating calculations or exposing restricted financial indicators.
+4. **Verification:** Run module upgrade and role-based end-to-end acceptance checks for the Financial Summary and later view/menu integrations; static checks alone do not confirm runtime behavior.
 
 Changes to shared models, fields, status values or method interfaces should be reviewed by affected team members and recorded in the shared technical contracts before implementation is changed.
 

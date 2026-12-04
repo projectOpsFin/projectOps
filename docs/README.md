@@ -25,7 +25,7 @@ This documentation set contains product requirements, business rules, architectu
 
 ## Current implementation at a glance
 
-The addon extends native Odoo Contacts, Project, Task, Timesheet, and Expense models, and defines custom milestone, assignment, approval-log, invoice, and payment models. It includes customer/project/delivery views, project workspace tabs, worklog and expense workflows, reviewer queues, security, and a QWeb project summary report. The billing/payment screens, project financial summary presentation, and interactive dashboard/health UI remain to be implemented.
+The addon extends native Odoo Contacts, Project, Task, Timesheet, and Expense models, and defines custom milestone, assignment, approval-log, invoice, and payment models. It includes customer/project/delivery views, a Project workspace with a Financial Summary tab, worklog and expense workflows, reviewer queues, security, and a QWeb project summary report. Billing/payment screens and interactive dashboard/health UI remain to be implemented.
 
 The custom invoice/payment records are ProjectOps models (`projectops.invoice` and `projectops.payment`); they do not use native accounting invoice/payment models. See the implementation tracker for detail and current runtime-validation caveats.
 
