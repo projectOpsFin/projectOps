@@ -130,7 +130,89 @@ class TestInvoiceModel(TransactionCase):
         invoice.write({'project_id': other_project.id})
         self.assertEqual(invoice.currency_id, other_currency)
 
-    def test_04_invoice_status_transitions_are_backend_controlled(self):
+    def test_04_invoice_project_cannot_change_after_payments(self):
+        today = fields.Date.context_today(self)
+        other_currency = self.env['res.currency'].with_context(active_test=False).search([
+            ('id', '!=', self.project.currency_id.id),
+        ], limit=1)
+        if not other_currency:
+            self.skipTest("No second currency is available for the project reassignment test.")
+
+        same_currency_project = self.env['project.project'].with_user(self.user_pm).create({
+            'project_code': 'PRJ-INV-REASSIGN-SAME',
+            'name': 'Invoice Reassignment Same Currency Project',
+            'customer_id': self.customer.id,
+            'owner_user_id': self.user_pm.id,
+            'contract_value': 50000.0,
+            'cost_budget': 30000.0,
+            'currency_id': self.project.currency_id.id,
+        })
+        other_currency_project = self.env['project.project'].with_user(self.user_pm).create({
+            'project_code': 'PRJ-INV-REASSIGN-OTHER',
+            'name': 'Invoice Reassignment Other Currency Project',
+            'customer_id': self.customer.id,
+            'owner_user_id': self.user_pm.id,
+            'contract_value': 50000.0,
+            'cost_budget': 30000.0,
+            'currency_id': other_currency.id,
+        })
+        Invoice = self.env['projectops.invoice'].with_user(self.user_finance)
+
+        # Reassignment remains available before any payment, with currency
+        # following the target project's currency.
+        unpaid = Invoice.create({
+            'project_id': self.project.id,
+            'invoice_number': 'INV-REASSIGN-UNPAID',
+            'amount': 100.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=10),
+        })
+        unpaid.write({'project_id': same_currency_project.id})
+        self.assertEqual(unpaid.project_id, same_currency_project)
+        self.assertEqual(unpaid.currency_id, same_currency_project.currency_id)
+
+        def make_paid_state_invoice(invoice_number, payment_amount):
+            invoice = Invoice.create({
+                'project_id': self.project.id,
+                'invoice_number': invoice_number,
+                'amount': 100.0,
+                'issue_date': today,
+                'due_date': today + timedelta(days=10),
+            })
+            invoice.action_issue()
+            invoice.action_register_payment(amount=payment_amount, payment_date=today)
+            return invoice
+
+        for payment_amount, expected_status in ((25.0, 'partially_paid'), (100.0, 'paid')):
+            invoice = make_paid_state_invoice(
+                'INV-REASSIGN-%s' % expected_status.upper(),
+                payment_amount,
+            )
+            self.assertEqual(invoice.status, expected_status)
+            original_project = invoice.project_id
+            original_currency = invoice.currency_id
+
+            # Same-currency reassignment is prohibited once any payment exists.
+            with self.subTest(status=expected_status, target='same_currency'):
+                with self.assertRaises(UserError), self.env.cr.savepoint():
+                    invoice.write({'project_id': same_currency_project.id})
+                self.assertEqual(invoice.project_id, original_project)
+                self.assertEqual(invoice.currency_id, original_currency)
+                self.assertEqual(len(invoice.payment_ids), 1)
+
+            # Supplying the new project's currency in the same write cannot
+            # bypass the payment-based reassignment restriction.
+            with self.subTest(status=expected_status, target='different_currency'):
+                with self.assertRaises(UserError), self.env.cr.savepoint():
+                    invoice.write({
+                        'project_id': other_currency_project.id,
+                        'currency_id': other_currency.id,
+                    })
+                self.assertEqual(invoice.project_id, original_project)
+                self.assertEqual(invoice.currency_id, original_currency)
+                self.assertEqual(len(invoice.payment_ids), 1)
+
+    def test_05_invoice_status_transitions_are_backend_controlled(self):
         today = fields.Date.context_today(self)
         Invoice = self.env['projectops.invoice'].with_user(self.user_finance)
         for status in ('issued', 'paid', 'cancelled'):
@@ -166,7 +248,7 @@ class TestInvoiceModel(TransactionCase):
         with self.assertRaises(UserError):
             invoice.write({'status': 'cancelled'})
 
-    def test_05_lifecycle_and_overdue_detection(self):
+    def test_06_lifecycle_and_overdue_detection(self):
         today = fields.Date.context_today(self)
         inv_overdue = self.env['projectops.invoice'].with_user(self.user_finance).create({
             'project_id': self.project.id,
