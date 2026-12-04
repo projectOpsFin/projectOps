@@ -22,7 +22,6 @@
         'security/projectops_security.xml',
         'security/ir.model.access.csv',
         'wizard/expense_review_wizard_views.xml',
-        'wizard/expense_review_wizard_views.xml',
         'wizard/worklog_review_wizard_view.xml',
         'views/worklog_views.xml',
         'views/expense_views.xml',
@@ -30,9 +29,15 @@
         'views/customer_views.xml',
         'views/invoice_views.xml',
         'views/payment_views.xml',
+        'views/reporting_views.xml',
         'views/menu_views.xml',
         'report/project_summary_report.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'projectops_core/static/src/js/assignment_end_date_field.js',
+        ],
+    },
     'installable': True,
     'application': True,
 }

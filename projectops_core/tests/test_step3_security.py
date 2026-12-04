@@ -29,6 +29,13 @@ class TestStep3Security(TransactionCase):
             'hourly_cost_rate': 110.0,
             'group_ids': [(6, 0, [cls.env.ref('projectops_core.group_projectops_project_manager').id])],
         })
+        cls.user_pm_other = cls.env['res.users'].create({
+            'name': 'Step3 Other PM',
+            'login': 'step3_pm_other',
+            'email': 'step3_pm_other@example.com',
+            'hourly_cost_rate': 115.0,
+            'group_ids': [(6, 0, [cls.env.ref('projectops_core.group_projectops_project_manager').id])],
+        })
         cls.user_finance = cls.env['res.users'].create({
             'name': 'Step3 Finance',
             'login': 'step3_finance',
@@ -180,3 +187,63 @@ class TestStep3Security(TransactionCase):
                 'unit_amount': 1.0,
                 'name': 'Finance worklog',
             })
+
+    def test_unrelated_project_manager_cannot_see_or_edit_worklogs_and_expenses(self):
+        """Project B Manager cannot read, search, edit, or delete Project A worklogs/expenses unless managing Project A."""
+        # Search returns empty for unrelated PM
+        self.assertFalse(
+            self.env['account.analytic.line'].with_user(self.user_pm_other).search([
+                ('id', 'in', [self.wl_m1.id, self.wl_m2.id]),
+            ])
+        )
+        self.assertFalse(
+            self.env['hr.expense'].with_user(self.user_pm_other).search([
+                ('id', 'in', [self.exp_m1.id, self.exp_m2.id]),
+            ])
+        )
+
+        # Direct read, write, and unlink raise AccessError
+        with self.assertRaises(AccessError):
+            _ = self.wl_m1.with_user(self.user_pm_other).name
+        with self.assertRaises(AccessError):
+            _ = self.exp_m1.with_user(self.user_pm_other).name
+        with self.assertRaises(AccessError):
+            self.wl_m1.with_user(self.user_pm_other).write({'unit_amount': 10.0})
+        with self.assertRaises(AccessError):
+            self.exp_m1.with_user(self.user_pm_other).write({'total_amount': 500.0})
+        with self.assertRaises(AccessError):
+            self.wl_m1.with_user(self.user_pm_other).unlink()
+        with self.assertRaises(AccessError):
+            self.exp_m1.with_user(self.user_pm_other).unlink()
+
+        # Assigning as 'member' still does not expose other members' worklogs/expenses
+        assign_other = self.env['projectops.assignment'].with_user(self.user_pm).create({
+            'project_id': self.project.id,
+            'user_id': self.user_pm_other.id,
+            'project_role': 'member',
+        })
+        self.assertFalse(
+            self.env['account.analytic.line'].with_user(self.user_pm_other).search([
+                ('id', 'in', [self.wl_m1.id, self.wl_m2.id]),
+            ])
+        )
+        self.assertFalse(
+            self.env['hr.expense'].with_user(self.user_pm_other).search([
+                ('id', 'in', [self.exp_m1.id, self.exp_m2.id]),
+            ])
+        )
+
+        # Promoting to 'manager' grants read/manage visibility on Project A
+        assign_other.with_user(self.user_pm).write({'project_role': 'manager'})
+        self.assertEqual(
+            len(self.env['account.analytic.line'].with_user(self.user_pm_other).search([
+                ('id', 'in', [self.wl_m1.id, self.wl_m2.id]),
+            ])),
+            2,
+        )
+        self.assertEqual(
+            len(self.env['hr.expense'].with_user(self.user_pm_other).search([
+                ('id', 'in', [self.exp_m1.id, self.exp_m2.id]),
+            ])),
+            2,
+        )

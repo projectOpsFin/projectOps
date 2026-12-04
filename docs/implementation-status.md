@@ -54,6 +54,11 @@ Detailed implementation steps and acceptance checks are in [Project Plan and Tea
 
 ## Runtime verification note
 
+- **Frontend UI tech stack:** The interface primarily uses standard Odoo XML views (`list`, `form`, and `search`), alongside QWeb XML for printable reports. The module also includes a JavaScript field widget for assignment end-date behavior.
+- The addon currently includes `models/`, `security/`, `views/`, `wizard/`, `report/`, `tests/`, `upgrades/`, and `static/` directories. Other directories should be documented when they are actually introduced.
+
+The Financial Summary XML has been statically inspected and committed, but no module upgrade or runtime role check has been reported for it. Approval queue and menu integrations likewise require runtime verification in the intended Odoo database. Do not infer runtime success from source presence or static XML validation. Test counts from earlier runs are historical and are not a current execution result.
+
 The Financial Summary XML has been statically inspected and committed, but no module upgrade or runtime role check has been reported for it. Approval queue and menu integrations likewise require runtime verification in the intended Odoo database. Do not infer runtime success from source presence or static XML validation. Test counts from earlier runs are historical and are not a current execution result.
 
 ## Repository notes
