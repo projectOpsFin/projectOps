@@ -29,6 +29,7 @@
         'views/project_project_views.xml',
         'views/customer_views.xml',
         'views/invoice_views.xml',
+        'views/payment_views.xml',
         'views/menu_views.xml',
         'report/project_summary_report.xml',
     ],
