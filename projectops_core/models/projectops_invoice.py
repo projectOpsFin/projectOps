@@ -258,6 +258,9 @@ class ProjectopsInvoice(models.Model):
 
         vals = dict(vals)
         for invoice in self:
+            if 'project_id' in vals and vals['project_id'] != invoice.project_id.id and invoice.payment_ids:
+                raise UserError("An invoice with recorded payments cannot be reassigned to another project.")
+
             locked_fields = {'project_id', 'invoice_number', 'amount', 'currency_id'}
             if invoice.status in ('paid', 'cancelled') and locked_fields.intersection(vals.keys()):
                 raise UserError("Paid or cancelled invoices cannot have their core billing fields modified.")
@@ -273,13 +276,15 @@ class ProjectopsInvoice(models.Model):
                 if not target_project:
                     raise ValidationError("Every invoice must belong to a valid project.")
                 project_currency = target_project.currency_id or target_project.company_id.currency_id or self.env.company.currency_id
+                if (
+                    'project_id' in vals
+                    and target_project_id != invoice.project_id.id
+                    and 'currency_id' not in vals
+                ):
+                    vals['currency_id'] = project_currency.id
                 supplied_currency_id = vals.get('currency_id', invoice.currency_id.id)
                 if supplied_currency_id and supplied_currency_id != project_currency.id:
                     raise ValidationError("Invoice currency must match the related project's currency.")
-                # When an invoice is moved to a project with another currency, keep
-                # the stored currency aligned with that project in the same write.
-                if 'project_id' in vals and 'currency_id' not in vals:
-                    vals['currency_id'] = project_currency.id
 
             issue_date = vals.get('issue_date', invoice.issue_date)
             due_date = vals.get('due_date', invoice.due_date)
