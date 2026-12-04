@@ -229,45 +229,71 @@ class ProjectopsInvoice(models.Model):
     def create(self, vals_list):
         self._check_billing_manager_role()
         for vals in vals_list:
+            if vals.get('status', 'draft') != 'draft':
+                raise UserError("New invoices must start in draft.")
             if vals.get('invoice_number'):
                 vals['invoice_number'] = vals['invoice_number'].strip()
             if 'amount' in vals and vals['amount'] <= 0.0:
                 raise ValidationError("Invoice amount must be strictly positive.")
             if not vals.get('project_id'):
                 raise ValidationError("Every invoice must belong to a valid project.")
+            project = self.env['project.project'].sudo().browse(vals['project_id']).exists()
+            if not project:
+                raise ValidationError("Every invoice must belong to a valid project.")
+            project_currency = project.currency_id or project.company_id.currency_id or self.env.company.currency_id
+            supplied_currency_id = vals.get('currency_id')
+            if supplied_currency_id and supplied_currency_id != project_currency.id:
+                raise ValidationError("Invoice currency must match the related project's currency.")
+            vals['currency_id'] = project_currency.id
             issue_date = vals.get('issue_date') or fields.Date.context_today(self)
             due_date = vals.get('due_date')
             if issue_date and due_date and str(due_date) < str(issue_date):
                 raise ValidationError("Invoice due date cannot be earlier than the issue date.")
-            if not vals.get('currency_id'):
-                project = self.env['project.project'].sudo().browse(vals['project_id'])
-                vals['currency_id'] = (
-                    project.currency_id.id
-                    or project.company_id.currency_id.id
-                    or self.env.company.currency_id.id
-                )
         return super().create(vals_list)
 
     def write(self, vals):
         self._check_billing_manager_role()
-        if not self.env.context.get('_projectops_syncing_invoice_status'):
+        if 'status' in vals:
+            raise UserError("Invoice status can only be changed through the approved lifecycle actions.")
+
+        vals = dict(vals)
+        for invoice in self:
+            if 'project_id' in vals and vals['project_id'] != invoice.project_id.id and invoice.payment_ids:
+                raise UserError("An invoice with recorded payments cannot be reassigned to another project.")
+
             locked_fields = {'project_id', 'invoice_number', 'amount', 'currency_id'}
-            for invoice in self:
-                if invoice.status in ('paid', 'cancelled') and locked_fields.intersection(vals.keys()):
-                    raise UserError("Paid or cancelled invoices cannot have their core billing fields modified.")
-                if invoice.payment_ids and 'amount' in vals:
-                    currency = invoice.currency_id or self.env.company.currency_id
-                    precision = currency.rounding if currency else 0.01
-                    if float_compare(vals['amount'], invoice.paid_amount, precision_rounding=precision) < 0:
-                        raise ValidationError("Invoice amount cannot be reduced below the already paid amount.")
-                issue_date = vals.get('issue_date', invoice.issue_date)
-                due_date = vals.get('due_date', invoice.due_date)
-                if issue_date and due_date and str(due_date) < str(issue_date):
-                    raise ValidationError("Invoice due date cannot be earlier than the issue date.")
+            if invoice.status in ('paid', 'cancelled') and locked_fields.intersection(vals.keys()):
+                raise UserError("Paid or cancelled invoices cannot have their core billing fields modified.")
+            if invoice.payment_ids and 'amount' in vals:
+                currency = invoice.currency_id or self.env.company.currency_id
+                precision = currency.rounding if currency else 0.01
+                if float_compare(vals['amount'], invoice.paid_amount, precision_rounding=precision) < 0:
+                    raise ValidationError("Invoice amount cannot be reduced below the already paid amount.")
+
+            if {'project_id', 'currency_id'}.intersection(vals):
+                target_project_id = vals.get('project_id', invoice.project_id.id)
+                target_project = self.env['project.project'].sudo().browse(target_project_id).exists()
+                if not target_project:
+                    raise ValidationError("Every invoice must belong to a valid project.")
+                project_currency = target_project.currency_id or target_project.company_id.currency_id or self.env.company.currency_id
+                if (
+                    'project_id' in vals
+                    and target_project_id != invoice.project_id.id
+                    and 'currency_id' not in vals
+                ):
+                    vals['currency_id'] = project_currency.id
+                supplied_currency_id = vals.get('currency_id', invoice.currency_id.id)
+                if supplied_currency_id and supplied_currency_id != project_currency.id:
+                    raise ValidationError("Invoice currency must match the related project's currency.")
+
+            issue_date = vals.get('issue_date', invoice.issue_date)
+            due_date = vals.get('due_date', invoice.due_date)
+            if issue_date and due_date and str(due_date) < str(issue_date):
+                raise ValidationError("Invoice due date cannot be earlier than the issue date.")
         if 'invoice_number' in vals and vals['invoice_number']:
             vals['invoice_number'] = vals['invoice_number'].strip()
         res = super().write(vals)
-        if 'amount' in vals and not self.env.context.get('_projectops_syncing_invoice_status'):
+        if 'amount' in vals:
             self._sync_payment_status()
         return res
 
@@ -294,7 +320,12 @@ class ProjectopsInvoice(models.Model):
             else:
                 new_status = 'issued'
             if invoice.status != new_status:
-                invoice.with_context(_projectops_syncing_invoice_status=True).write({'status': new_status})
+                invoice._write_status(new_status)
+
+    def _write_status(self, status):
+        """Write a status from trusted lifecycle code, bypassing public write guard."""
+        for invoice in self:
+            super(ProjectopsInvoice, invoice).write({'status': status})
 
     def action_issue(self):
         """Issue a draft invoice so payments can be recorded against it."""
@@ -302,7 +333,7 @@ class ProjectopsInvoice(models.Model):
         for invoice in self:
             if invoice.status != 'draft':
                 raise UserError("Only draft invoices can be issued.")
-            invoice.with_context(_projectops_syncing_invoice_status=True).write({'status': 'issued'})
+            invoice._write_status('issued')
 
     def action_cancel(self):
         """Cancel an unpaid invoice."""
@@ -312,7 +343,7 @@ class ProjectopsInvoice(models.Model):
                 raise UserError("Invoice is already cancelled.")
             if invoice.payment_ids or invoice.status == 'paid':
                 raise UserError("Cannot cancel an invoice that has recorded payments.")
-            invoice.with_context(_projectops_syncing_invoice_status=True).write({'status': 'cancelled'})
+            invoice._write_status('cancelled')
 
     def action_register_payment(self, amount, payment_date=False, payment_reference=False, notes=False):
         """Register a full or partial payment against this invoice."""

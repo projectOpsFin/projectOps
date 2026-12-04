@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="projectops_invoice_view_list" model="ir.ui.view">
+        <field name="name">projectops.invoice.list</field>
+        <field name="model">projectops.invoice</field>
+        <field name="arch" type="xml">
+            <list string="Invoices">
+                <field name="invoice_number" string="Invoice Number"/>
+                <field name="project_id" string="Project"/>
+                <field name="customer_id" string="Customer"/>
+                <field name="amount" string="Amount" widget="monetary"
+                       options="{'currency_field': 'currency_id'}"/>
+                <field name="currency_id" string="Currency"/>
+                <field name="paid_amount" string="Paid" widget="monetary"
+                       options="{'currency_field': 'currency_id'}"/>
+                <field name="outstanding_balance" string="Outstanding" widget="monetary"
+                       options="{'currency_field': 'currency_id'}"/>
+                <field name="issue_date" string="Issue Date"/>
+                <field name="due_date" string="Due Date"/>
+                <field name="status" string="Status" widget="badge"
+                       decoration-info="status == 'draft'"
+                       decoration-primary="status == 'issued'"
+                       decoration-warning="status == 'partially_paid'"
+                       decoration-success="status == 'paid'"
+                       decoration-danger="status == 'cancelled'"/>
+                <field name="is_overdue" string="Overdue" widget="boolean"
+                       decoration-danger="is_overdue"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="projectops_invoice_view_search" model="ir.ui.view">
+        <field name="name">projectops.invoice.search</field>
+        <field name="model">projectops.invoice</field>
+        <field name="arch" type="xml">
+            <search string="Search Invoices">
+                <field name="invoice_number" string="Invoice Number"/>
+                <field name="project_id" string="Project"/>
+                <field name="customer_id" string="Customer"/>
+                <field name="status" string="Status"/>
+                <separator/>
+                <filter string="Draft" name="invoice_draft" domain="[('status', '=', 'draft')]"/>
+                <filter string="Issued" name="invoice_issued" domain="[('status', '=', 'issued')]"/>
+                <filter string="Partially Paid" name="invoice_partially_paid"
+                        domain="[('status', '=', 'partially_paid')]"/>
+                <filter string="Paid" name="invoice_paid" domain="[('status', '=', 'paid')]"/>
+                <filter string="Cancelled" name="invoice_cancelled" domain="[('status', '=', 'cancelled')]"/>
+                <filter string="Overdue" name="invoice_overdue" domain="[('is_overdue', '=', True)]"/>
+                <group>
+                    <filter string="Project" name="invoice_group_project"
+                            context="{'group_by': 'project_id'}"/>
+                    <filter string="Customer" name="invoice_group_customer"
+                            context="{'group_by': 'customer_id'}"/>
+                    <filter string="Status" name="invoice_group_status"
+                            context="{'group_by': 'status'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="projectops_invoice_view_form" model="ir.ui.view">
+        <field name="name">projectops.invoice.form</field>
+        <field name="model">projectops.invoice</field>
+        <field name="arch" type="xml">
+            <form string="Invoice">
+                <header>
+                    <button name="action_issue" string="Issue" type="object" class="oe_highlight"
+                            groups="projectops_core.group_projectops_finance,projectops_core.group_projectops_manager"
+                            invisible="status != 'draft'"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            groups="projectops_core.group_projectops_finance,projectops_core.group_projectops_manager"
+                            invisible="status not in ['draft', 'issued'] or payment_count > 0"/>
+                    <field name="status" widget="statusbar"
+                           statusbar_visible="draft,issued,partially_paid,paid,cancelled"
+                           readonly="1"/>
+                </header>
+                <sheet>
+                    <field name="payment_count" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="invoice_number" readonly="status in ['paid', 'cancelled']"/></h1>
+                    </div>
+                    <group>
+                        <group string="Invoice Details">
+                            <field name="project_id"
+                                   readonly="payment_count > 0 or status in ['paid', 'cancelled']"/>
+                            <field name="customer_id" readonly="1"/>
+                            <field name="company_id" readonly="1"/>
+                            <field name="currency_id" readonly="1"/>
+                        </group>
+                        <group string="Invoice Amount and Dates">
+                            <field name="amount" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="status in ['paid', 'cancelled']"/>
+                            <field name="issue_date"/>
+                            <field name="due_date"/>
+                            <field name="paid_amount" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}" readonly="1"/>
+                            <field name="outstanding_balance" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}" readonly="1"/>
+                            <field name="is_overdue" string="Overdue" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes" nolabel="1" placeholder="Add invoice notes or terms..."/>
+                    </group>
+                    <notebook>
+                        <page string="Payment History" name="payment_history">
+                            <field name="payment_ids" readonly="1">
+                                <list string="Payments" create="0" edit="0" delete="0">
+                                    <field name="payment_date" string="Payment Date"/>
+                                    <field name="payment_reference" string="Reference"/>
+                                    <field name="amount" string="Amount" widget="monetary"
+                                           options="{'currency_field': 'currency_id'}"/>
+                                    <field name="currency_id" string="Currency"/>
+                                    <field name="recorded_by_user_id" string="Recorded By"/>
+                                    <field name="notes" string="Notes" optional="hide"/>
+                                </list>
+                                <form string="Payment" create="0" edit="0" delete="0">
+                                    <sheet>
+                                        <group>
+                                            <field name="payment_date" readonly="1"/>
+                                            <field name="payment_reference" readonly="1"/>
+                                            <field name="amount" widget="monetary"
+                                                   options="{'currency_field': 'currency_id'}" readonly="1"/>
+                                            <field name="currency_id" readonly="1"/>
+                                            <field name="recorded_by_user_id" readonly="1"/>
+                                        </group>
+                                        <group string="Notes">
+                                            <field name="notes" nolabel="1" readonly="1"/>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_projectops_invoices" model="ir.actions.act_window">
+        <field name="name">Invoices</field>
+        <field name="res_model">projectops.invoice</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="projectops_invoice_view_search"/>
+        <field name="target">current</field>
+    </record>
+
+    <record id="action_projectops_invoices_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="projectops_invoice_view_list"/>
+        <field name="act_window_id" ref="action_projectops_invoices"/>
+    </record>
+
+    <record id="action_projectops_invoices_view_form" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="projectops_invoice_view_form"/>
+        <field name="act_window_id" ref="action_projectops_invoices"/>
+    </record>
+</odoo>

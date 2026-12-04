@@ -68,7 +68,7 @@
     <!-- 3. Time & Expenses -->
     <menuitem
         id="menu_projectops_time_expenses"
-        name="Time &amp; Expenses"
+        name="Time &amp; Expense"
         parent="menu_projectops_root"
         sequence="30"
     />
@@ -83,17 +83,42 @@
 
     <menuitem
         id="menu_projectops_expenses"
-        name="Expenses"
+        name="Expense"
         parent="menu_projectops_time_expenses"
         action="action_projectops_expenses"
         sequence="20"
     />
 
     <menuitem
+        id="menu_projectops_workflow"
+        name="Workflow"
+        parent="menu_projectops_time_expenses"
+        sequence="25"
+    />
+
+    <menuitem
         id="menu_projectops_approvals"
-        name="Approvals"
+        name="Approval Management"
         parent="menu_projectops_time_expenses"
         sequence="30"
+    />
+
+    <menuitem
+        id="menu_projectops_pending_worklogs"
+        name="Worklogs"
+        parent="menu_projectops_approvals"
+        action="action_projectops_pending_worklogs"
+        groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_manager"
+        sequence="10"
+    />
+
+    <menuitem
+        id="menu_projectops_pending_expenses"
+        name="Expenses"
+        parent="menu_projectops_approvals"
+        action="action_projectops_pending_expenses"
+        groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_manager"
+        sequence="20"
     />
 
     <!-- 4. Financial Management -->
@@ -108,6 +133,7 @@
         id="menu_projectops_billing"
         name="Billing"
         parent="menu_projectops_financial_management"
+        action="action_projectops_invoices"
         sequence="10"
     />
 
@@ -115,6 +141,7 @@
         id="menu_projectops_payments"
         name="Payments"
         parent="menu_projectops_financial_management"
+        action="action_projectops_payments"
         sequence="20"
     />
 

@@ -1,6 +1,6 @@
 { # pyright: ignore[reportUnusedExpression]
     'name': 'ProjectOps',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.2',
     'summary': 'Project management and business operations',
     'description': """
         ProjectOps provides integrated project delivery management,
@@ -22,10 +22,13 @@
         'security/projectops_security.xml',
         'security/ir.model.access.csv',
         'wizard/expense_review_wizard_views.xml',
+        'wizard/worklog_review_wizard_view.xml',
         'views/worklog_views.xml',
         'views/expense_views.xml',
         'views/project_project_views.xml',
         'views/customer_views.xml',
+        'views/invoice_views.xml',
+        'views/payment_views.xml',
         'views/reporting_views.xml',
         'views/menu_views.xml',
         'report/project_summary_report.xml',

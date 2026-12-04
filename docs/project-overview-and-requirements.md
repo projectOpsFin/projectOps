@@ -1,5 +1,7 @@
 # ProjectOps --- Project Overview and Requirements
 
+> **Implementation note:** This document records product requirements; it does not assert that every capability or screen is complete. For the current source-based implementation and the next delivery step, see [implementation-status.md](implementation-status.md) and [project-plan-and-team-governance.md](project-plan-and-team-governance.md).
+
 ## 1. Project Overview
 
 ### 1.1 Project Background

@@ -146,11 +146,15 @@ class HrExpense(models.Model):
             expense.projectops_finance_readonly = finance_only
 
     @api.depends_context('uid')
-    @api.depends('status', 'submitter_user_id', 'employee_id', 'project_id', 'project_id.owner_user_id')
+    @api.depends(
+        'status', 'submitter_user_id', 'employee_id', 'employee_id.user_id',
+        'project_id', 'project_id.owner_user_id', 'project_id.assignment_ids',
+        'project_id.assignment_ids.user_id', 'project_id.assignment_ids.project_role',
+        'project_id.assignment_ids.active',
+    )
     def _compute_projectops_workflow_visibility(self):
         user = self.env.user
         is_project_manager = user.has_group('projectops_core.group_projectops_project_manager')
-        is_operations_manager = user.has_group('projectops_core.group_projectops_manager')
         finance_only = self._is_projectops_finance_only()
         for expense in self:
             expense.projectops_can_submit = bool(
@@ -160,24 +164,18 @@ class HrExpense(models.Model):
                 and (is_project_manager or expense.submitter_user_id == user or expense.employee_id.user_id == user)
             )
             reviewer_authorized = False
-            if not finance_only:
-                if is_operations_manager:
+            if not finance_only and expense.project_id:
+                try:
+                    self.env['projectops.approval.log']._check_reviewer_authorized(expense.project_id)
                     reviewer_authorized = True
-                elif is_project_manager:
-                    reviewer_authorized = expense.project_id.owner_user_id == user or bool(
-                        self.env['projectops.assignment'].sudo().search_count([
-                            ('project_id', '=', expense.project_id.id),
-                            ('user_id', '=', user.id),
-                            ('project_role', '=', 'manager'),
-                            ('active', '=', True),
-                        ])
-                    )
+                except AccessError:
+                    pass
+            submitter = expense.submitter_user_id or expense.employee_id.user_id
             can_review = False
             if (
                 expense.status == 'submitted'
                 and not finance_only
-                and expense.submitter_user_id != user
-                and expense.employee_id.user_id != user
+                and submitter != user
             ):
                 can_review = reviewer_authorized
             expense.projectops_can_review = can_review
