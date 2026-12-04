@@ -133,6 +133,7 @@
         id="menu_projectops_billing"
         name="Billing"
         parent="menu_projectops_financial_management"
+        action="action_projectops_invoices"
         sequence="10"
     />
 
@@ -140,6 +141,7 @@
         id="menu_projectops_payments"
         name="Payments"
         parent="menu_projectops_financial_management"
+        action="action_projectops_payments"
         sequence="20"
     />
 

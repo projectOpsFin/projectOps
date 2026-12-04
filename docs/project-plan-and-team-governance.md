@@ -132,6 +132,42 @@ The ten phases below provide the recommended lifecycle. Activities may overlap w
 
 Security, validation, and testing must be developed alongside features, not postponed. Independent work can proceed in parallel after shared models and interfaces are agreed.
 
+## 4. Current UX and Reporting Roadmap
+
+Customer, Project, delivery, Worklog, Expense, approval-queue, and project Financial Summary interfaces are present in the module. The Financial Summary is a view-only presentation of existing backend computations, not a new calculation feature. The next UX task is **Billing and Payment UI**.
+
+### Completed: Project Cost & Budget Summary
+
+The existing `projectops_core.projectops_project_view_form` now has a Financial Summary page after Expenses and before the native Description page. It displays `recorded_labour_cost`, `recorded_expense_cost`, `recorded_project_cost`, `cost_budget`, `remaining_budget`, `budget_utilization`, `is_over_budget`, `contract_value`, and `estimated_contribution`. Monetary widgets use `currency_id`; utilization displays the backend’s 0–100 value with a literal percent sign rather than a percentage widget that would multiply it. The page is group-restricted to Project Manager and Finance; Operations Managers inherit both groups. Source implementation is committed, but an Odoo module upgrade and runtime role checks remain unverified.
+
+### Next task: Billing and Payment UI
+
+**Purpose:** Make existing ProjectOps billing and payment records usable through the existing Financial Management navigation. The backend models already exist; this phase is view/action/menu integration, not an accounting integration or new payment business logic.
+
+**First, inspect before implementation:**
+
+- Read the current `docs/` business and implementation references.
+- Inspect `models/projectops_invoice.py`, `models/projectops_payment.py`, `models/project_project.py`, their tests, ACLs, record rules, and relevant methods.
+- Inspect `views/menu_views.xml`, existing actions/views, and `__manifest__.py` load order.
+- Confirm exact model fields, states, relations, amount/currency fields, payment-to-invoice behavior, editability, and role permissions from source. Do not infer these from menu labels or requirements.
+- Check whether invoice and payment form views already exist; do not create duplicate actions or screens.
+
+**Proposed UI scope after inspection:**
+
+- Implement dedicated list/search/form views and window actions for `projectops.invoice` and `projectops.payment` only if current source confirms those screens are absent and needed.
+- Connect the existing `menu_projectops_billing` and `menu_projectops_payments` placeholders under `menu_projectops_financial_management`; preserve their XML IDs and hierarchy.
+- Reuse existing model fields and methods. Keep amount fields paired with their actual currency fields. Do not substitute Odoo `account.move`/`account.payment` or imply accounting reconciliation.
+- Preserve existing ACLs and record rules. Menu groups are not a replacement for model security.
+- Do not yet assign behavior to `menu_projectops_financial_summary`; first decide whether it should represent project-specific, portfolio-level, or report navigation, since project-level summary already appears on the Project form.
+
+**Acceptance checks:** validate every field, method, action, menu and group reference; XML syntax and manifest order; ensure list/form actions target the custom ProjectOps models; test authorized role access and record visibility; upgrade the module and exercise invoice creation/viewing, payment entry, partial payment, balance/status recalculation, and existing Project Summary behavior where permitted. Report static and runtime results separately.
+
+### Subsequent tasks
+
+1. Decide the destination and purpose of the Financial Summary menu.
+2. Implement Dashboard and Project Health UI from existing backend data methods, after inspecting their fields and security.
+3. Complete role-based integration, acceptance testing, documentation, and handover.
+
 ## 5. Team Structure and Responsibilities
 
 | Member | Primary role | Main responsibility |

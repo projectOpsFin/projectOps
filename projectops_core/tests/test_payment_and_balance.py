@@ -114,7 +114,72 @@ class TestPaymentAndBalance(TransactionCase):
         with self.assertRaises(UserError):
             inv.with_user(self.user_finance).action_register_payment(amount=100.0)
 
-    def test_03_project_completion_independent_of_unpaid_invoices(self):
+    def test_03_payment_edits_and_deletions_recalculate_invoice(self):
+        today = fields.Date.context_today(self)
+        invoice = self.env['projectops.invoice'].with_user(self.user_finance).create({
+            'project_id': self.project.id,
+            'invoice_number': 'INV-PAY-EDIT-001',
+            'amount': 10000.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=15),
+        })
+        invoice.action_issue()
+        payment = self.env['projectops.payment'].with_user(self.user_finance).create({
+            'invoice_id': invoice.id,
+            'amount': 4000.0,
+            'payment_date': today,
+        })
+        self.assertEqual(payment.currency_id, invoice.currency_id)
+        self.assertEqual(invoice.status, 'partially_paid')
+        self.assertEqual(invoice.paid_amount, 4000.0)
+        self.assertEqual(invoice.outstanding_balance, 6000.0)
+
+        payment.write({'amount': 10000.0})
+        self.assertEqual(invoice.status, 'paid')
+        self.assertEqual(invoice.paid_amount, 10000.0)
+        self.assertEqual(invoice.outstanding_balance, 0.0)
+
+        # A correction to a paid invoice can reduce the payment and reopen its balance.
+        payment.write({'amount': 5000.0})
+        self.assertEqual(invoice.status, 'partially_paid')
+        self.assertEqual(invoice.paid_amount, 5000.0)
+        self.assertEqual(invoice.outstanding_balance, 5000.0)
+
+        payment.write({'amount': 1000.0})
+        self.assertEqual(invoice.status, 'partially_paid')
+        self.assertEqual(invoice.paid_amount, 1000.0)
+        self.assertEqual(invoice.outstanding_balance, 9000.0)
+
+        payment.unlink()
+        self.assertEqual(invoice.status, 'issued')
+        self.assertEqual(invoice.paid_amount, 0.0)
+        self.assertEqual(invoice.outstanding_balance, 10000.0)
+
+    def test_04_payment_edit_overpayment_and_invoice_cancel_are_rejected(self):
+        today = fields.Date.context_today(self)
+        invoice = self.env['projectops.invoice'].with_user(self.user_finance).create({
+            'project_id': self.project.id,
+            'invoice_number': 'INV-PAY-EDIT-OVERPAY',
+            'amount': 10000.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=15),
+        })
+        invoice.action_issue()
+        payment = self.env['projectops.payment'].with_user(self.user_finance).create({
+            'invoice_id': invoice.id,
+            'amount': 4000.0,
+            'payment_date': today,
+        })
+        with self.assertRaises(ValidationError):
+            with self.env.cr.savepoint():
+                payment.write({'amount': 10001.0})
+
+        self.assertEqual(payment.amount, 4000.0)
+        self.assertEqual(invoice.status, 'partially_paid')
+        with self.assertRaises(UserError):
+            invoice.action_cancel()
+
+    def test_05_project_completion_independent_of_unpaid_invoices(self):
         today = fields.Date.context_today(self)
         inv = self.env['projectops.invoice'].with_user(self.user_finance).create({
             'project_id': self.project.id,

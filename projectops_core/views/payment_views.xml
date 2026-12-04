@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="projectops_payment_view_list" model="ir.ui.view">
+        <field name="name">projectops.payment.list</field>
+        <field name="model">projectops.payment</field>
+        <field name="arch" type="xml">
+            <list string="Payments">
+                <field name="payment_reference" string="Payment Reference"/>
+                <field name="invoice_id" string="Invoice"/>
+                <field name="project_id" string="Project"/>
+                <field name="payment_date" string="Payment Date"/>
+                <field name="amount" string="Amount" widget="monetary"
+                       options="{'currency_field': 'currency_id'}"/>
+                <field name="currency_id" string="Currency"/>
+                <field name="recorded_by_user_id" string="Recorded By"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="projectops_payment_view_search" model="ir.ui.view">
+        <field name="name">projectops.payment.search</field>
+        <field name="model">projectops.payment</field>
+        <field name="arch" type="xml">
+            <search string="Search Payments">
+                <field name="invoice_id" string="Invoice"/>
+                <field name="project_id" string="Project"/>
+                <field name="payment_reference" string="Payment Reference"/>
+                <field name="recorded_by_user_id" string="Recorded By"/>
+                <group>
+                    <filter string="Invoice" name="payment_group_invoice"
+                            context="{'group_by': 'invoice_id'}"/>
+                    <filter string="Project" name="payment_group_project"
+                            context="{'group_by': 'project_id'}"/>
+                    <filter string="Recorded By" name="payment_group_recorded_by"
+                            context="{'group_by': 'recorded_by_user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="projectops_payment_view_form" model="ir.ui.view">
+        <field name="name">projectops.payment.form</field>
+        <field name="model">projectops.payment</field>
+        <field name="arch" type="xml">
+            <form string="Payment">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="payment_reference" placeholder="Payment Reference"/></h1>
+                    </div>
+                    <group>
+                        <group string="Payment Details">
+                            <field name="invoice_id" readonly="id"/>
+                            <field name="project_id" readonly="1"/>
+                            <field name="recorded_by_user_id" readonly="1"/>
+                        </group>
+                        <group string="Payment Information">
+                            <field name="amount" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"/>
+                            <field name="currency_id" readonly="1"/>
+                            <field name="payment_date"/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes" nolabel="1" placeholder="Add payment notes..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_projectops_payments" model="ir.actions.act_window">
+        <field name="name">Payments</field>
+        <field name="res_model">projectops.payment</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="projectops_payment_view_search"/>
+        <field name="target">current</field>
+    </record>
+
+    <record id="action_projectops_payments_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="projectops_payment_view_list"/>
+        <field name="act_window_id" ref="action_projectops_payments"/>
+    </record>
+
+    <record id="action_projectops_payments_view_form" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="projectops_payment_view_form"/>
+        <field name="act_window_id" ref="action_projectops_payments"/>
+    </record>
+</odoo>

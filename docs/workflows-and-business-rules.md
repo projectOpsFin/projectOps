@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-This document defines the main business workflows, rules, validations, and important decisions governing ProjectOps. It describes expected business behavior rather than specific Odoo screens or Python implementation.
+This document defines the agreed business workflows, rules, validations, and decisions governing ProjectOps. It describes business behavior; the current source code is authoritative for implementation details. See [implementation-status.md](implementation-status.md) for the implemented UI and remaining work.
 
 The workflows cover customer and project management, delivery tracking, worklog and expense approvals, billing, payments, and project monitoring.
 
@@ -16,7 +16,7 @@ The workflows cover customer and project management, delivery tracking, worklog 
 | Team Member | Views assigned tasks, updates progress, and submits worklogs and expenses. |
 | Customer | External party represented through customer records and billing; no customer login role is currently defined. |
 
-Exact technical permissions and approval authority must follow the team's approved role-permission decisions.
+Server-side permissions and approval authority follow the security implementation summarized in this document; view visibility is supplementary and never replaces model authorization.
 
 ## 3. Overall Business Workflow
 
@@ -128,7 +128,7 @@ Each stage contributes information to the next. Only approved worklogs and expen
 - Payment tracking is separate from project delivery status.
 - ProjectOps provides project-level billing visibility; it does not replace a full accounting system.
 
-Invoice statuses, payment allocation, overpayments, refunds, reversals, and currency-rounding rules require team agreement.
+The invoice and payment rules are captured in the implemented model behavior and the Step 6 decision entry in §13, and are implemented by custom `projectops.invoice` and `projectops.payment` models. These records are not native Odoo accounting invoices/payments. Refunds, reversals, and accounting reconciliation are outside the current implementation unless separately approved.
 
 ## 9. Project Monitoring and Completion
 
@@ -152,7 +152,7 @@ The system supports monitoring of:
 - The financial measure is called **estimated project contribution**, not net profit.
 - A project may be operationally completed while an invoice remains unpaid.
 
-The team must agree on health thresholds, final project-completion conditions, and who can mark a project completed.
+The agreed health thresholds and completion conditions are recorded in BR-27 and BR-28. Backend data/calculation methods exist; the interactive dashboard and project-health presentation remain UI work.
 
 ## 10. Core Business Rules
 
@@ -270,11 +270,11 @@ $$\text{Project Delivery Progress (\%)} = \frac{\text{Completed Tasks}}{\text{To
 
 Financial cost calculations (Step 5) use `project.currency_id`, `currency.round()`, `res.currency._convert()` on the record `date`, 2-decimal rounding for `budget_utilization`, and `0.0` / `False` fallback when `cost_budget <= 0` (`BR-24`, `BR-26`). Billing and payment rules were finalized in Step 6 (`projectops.invoice`, `projectops.payment`).
 
-## 13. Decisions Requiring Team Agreement
+## 13. Decision Log and Implemented Business Contract
 
-The source documents previously left the following decisions unresolved; all Phase 5 backend decisions have now been resolved:
+The following decisions were previously open and are now the current agreed backend contract. Check the named model methods and tests before changing a decision:
 
-| Area | Decision required |
+| Area | Current agreed rule |
 |---|---|
 | Customer and project access | **Resolved (Step 1–2):** Project Managers and Operations Managers can create and edit customers and projects (Project Managers without project delete rights; Operations Managers with full delete authority). Finance Officers and Team Members are read-only on customers and projects (`BR-16`). |
 | Project lifecycle | **Resolved (Step 1–2):** Project Managers and Operations Managers may activate (`draft` → `in_progress`) and complete (`in_progress` → `completed`) projects; only Operations Managers may reopen a `completed` project back to `draft` (`action_reset_draft()`). |
@@ -287,10 +287,10 @@ The source documents previously left the following decisions unresolved; all Pha
 | Project health | **Resolved (Step 7):** Advisory `project_health` (`green`, `amber`, `red`, `grey`) and `health_reason` follow `BR-28`: Grey for `draft`/`completed`; Red for over-budget, `>= 3` overdue tasks, `>= 1` overdue milestone, or `>= 1` overdue invoice; Amber for `>= 80%` budget utilization, `1–2` overdue tasks, or `cost_budget <= 0`; Green otherwise. |
 | Financial calculations | **Resolved (Step 5):** Cost totals use `project.currency_id` and `currency.round()`, foreign currencies convert via `res.currency._convert()` on record `date`, `budget_utilization` rounds to 2 decimals, and `cost_budget <= 0` yields `0.0` utilization and `is_over_budget = False` (`BR-24`, `BR-26`). |
 
-These decisions must be recorded and agreed before dependent implementation. Suggested workflow diagrams and proposed statuses must not be treated as approved specifications.
+The above decisions are not open questions. New changes must be recorded and agreed before dependent implementation. The user interface should invoke existing methods and show existing computed values; it must not duplicate backend rules or calculations.
 
 ## 14. Document Maintenance
 
-Update this document whenever the team approves a change to a workflow or business rule. Keep it consistent with the project requirements, system architecture, data model, technical contracts, and role-permission matrix.
+Update this document whenever the team approves a change to a workflow or business rule. Keep it consistent with the project requirements, system architecture, data model, technical contracts, and role-permission matrix. Current UI completion and remaining screens are tracked in [implementation-status.md](implementation-status.md).
 
-**Document status:** Draft for team review.
+**Document status:** Business-rule baseline aligned to implemented backend; verify source for current implementation details.

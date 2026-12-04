@@ -497,6 +497,30 @@
             <field name="perm_unlink" eval="1"/>
         </record>
 
+        <!-- Billing Project Managers read only invoices for projects they own or actively manage -->
+        <record id="rule_projectops_invoice_project_manager_read" model="ir.rule">
+            <field name="name">ProjectOps: Project Manager read invoices on owned or managed projects</field>
+            <field name="model_id" ref="model_projectops_invoice"/>
+            <field name="groups" eval="[(4, ref('group_projectops_project_manager'))]"/>
+            <field name="domain_force">['&amp;', ('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="0"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+
+        <!-- Payment visibility follows the invoice's project -->
+        <record id="rule_projectops_payment_project_manager_read" model="ir.rule">
+            <field name="name">ProjectOps: Project Manager read payments on owned or managed projects</field>
+            <field name="model_id" ref="model_projectops_payment"/>
+            <field name="groups" eval="[(4, ref('group_projectops_project_manager'))]"/>
+            <field name="domain_force">['&amp;', ('invoice_id.project_id', '!=', False), '|', ('invoice_id.project_id.owner_user_id', '=', user.id), ('invoice_id.project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="0"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+
         <!-- ================================================= -->
         <!-- EXPENSE READ RULES                                -->
         <!-- ================================================= -->

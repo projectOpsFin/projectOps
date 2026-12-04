@@ -2,13 +2,13 @@
 
 **Organization:** Keradion Technology  
 **Project:** ProjectOps — Odoo-based Project Management and Business Operations Module  
-**Document status:** Draft for team review  
-**Version:** 0.1  
-**Last updated:** 22 November 2026
+**Document status:** Implementation-aligned technical reference; verify details against source before changing contracts
+**Version:** 0.2
+**Last updated:** 3 December 2026
 
 ## 1. Architecture Overview
 
-ProjectOps will be developed as a custom Odoo add-on. Odoo provides the application framework, ORM, user and group management, views, messaging and reporting facilities. PostgreSQL is used as the database. ProjectOps-specific functionality will be implemented through the add-on and suitable native Odoo capabilities will be reused or extended after the fit-gap review.
+ProjectOps is implemented as the Odoo 19 add-on `projectops_core`. It extends native Contacts (`res.partner`), Project (`project.project`), Task (`project.task`), Timesheet (`account.analytic.line`), and Expense (`hr.expense`) models. It also defines custom milestone, assignment, approval-log, invoice, and payment models. The repository implementation is authoritative for exact fields, methods, and access behavior; this document summarizes the current architectural contract.
 
 The implementation must remain within the custom add-on; Odoo core files should not be modified.
 
@@ -40,11 +40,11 @@ The implementation must remain within the custom add-on; Odoo core files should 
                      PostgreSQL
 ```
 
-The diagram shows the logical application layers. The final division between native Odoo models and custom ProjectOps models depends on the fit-gap analysis and team agreement.
+The diagram shows the current logical application layers. User-facing screens exist for customers, projects, tasks, milestones, assignments, worklogs, expenses, and approval queues. Billing/payment screens and interactive dashboard UI remain planned. See [implementation-status.md](implementation-status.md).
 
 ## 2. Repository and Module Structure
 
-The repository contains the custom add-on and project documentation. The Odoo source/framework is maintained separately from this repository and is added to the local Odoo add-ons path during development.
+The repository contains the custom add-on and project documentation. The Odoo source/framework is maintained separately and added to the local add-ons path during development.
 
 ```text
 projectops/
@@ -64,8 +64,7 @@ projectops/
 │   ├── views/
 │   │   ├── ...                 # Form, list, search views and menus
 │   │
-│   ├── data/
-│   │   └── ...                 # Sequences and required initial data
+│   ├── wizard/                 # Expense and Worklog review transient models/views
 │   │
 │   ├── report/
 │   │   ├── ...                 # QWeb report templates and actions
@@ -74,10 +73,7 @@ projectops/
 │   │   ├── __init__.py
 │   │   └── ...                 # Model, workflow and access tests
 │   │
-│   ├── wizard/                 # Only for required transient workflows
-│   ├── controllers/            # Only if custom HTTP routes are required
-│   ├── static/                 # Only if custom frontend assets are required
-│   └── i18n/                   # Translation files, if required
+│   ├── upgrades/               # Versioned upgrade scripts
 │
 ├── docs/
 │   ├── project-overview-and-requirements.md
@@ -90,7 +86,7 @@ projectops/
 └── .gitignore
 ```
 
-The structure is the planned organization of the add-on. Optional directories should be added when their functionality is needed; they do not need to contain placeholder files at the start. Model files should be introduced after the related model and reuse decisions are agreed.
+This reflects the current repository layout. There are currently no `data/`, `controllers/`, `static/`, or `i18n/` directories. Check the manifest for actual XML load order; do not infer load order from this directory tree.
 
 ### Main module files
 
@@ -101,13 +97,10 @@ The structure is the planned organization of the add-on. Optional directories sh
 | `models/` | ProjectOps business models, fields, constraints, computed values and workflow methods |
 | `security/` | Security groups, record rules and model access definitions |
 | `views/` | Menus and Odoo user-interface views |
-| `data/` | Sequences and other required initial records |
 | `report/` | Printable project reports using QWeb |
 | `tests/` | Automated tests for business logic, workflows and access restrictions |
-| `wizard/` | Temporary models for guided multi-step operations, if needed |
-| `controllers/` | Custom web routes or external endpoints, if required |
-| `static/` | Custom frontend assets, if required |
-| `i18n/` | Translation files, if required |
+| `wizard/` | Transient review dialogs for Worklog and Expense approval decisions |
+| `upgrades/` | Versioned module migration scripts |
 
 ### Frontend UI tech stack (current convention)
 
@@ -117,7 +110,7 @@ The structure is the planned organization of the add-on. Optional directories sh
 
 ## 3. Data Model
 
-The supplied ERD identifies the main business entities below. The technical contracts document proposes Odoo model names and field types as a starting point; these proposals are not final until reviewed and agreed by the team.
+The diagram below summarizes the implemented entity relationships. Exact field declarations and constraints must be checked in the corresponding model source and integration contracts.
 
 ```text
 Customer
@@ -148,15 +141,15 @@ Project --------------------< Invoice
                               Payment
 ```
 
-This is a high-level relationship view, not a replacement for the detailed ERD. Exact cardinalities, optional relationships and approval-log links must follow the agreed ERD and technical contracts.
+This is a high-level relationship view, not a replacement for model definitions. In the implementation, ProjectOps milestones use `projectops.milestone`; their task relation is `task_ids` and the task-side link is `projectops_milestone_id` (native `milestone_id` targets Odoo's separate `project.milestone`). Worklog and expense approval entries link to exactly one target record.
 
 ### 3.1 Entity and Odoo model mapping
 
-ProjectOps will be developed as a custom add-on that extends and integrates with Odoo 19. ProjectOps will use the Odoo framework, ORM, security mechanisms, views, reporting capabilities and existing business applications wherever appropriate.
+ProjectOps is a custom add-on that extends and integrates with Odoo 19 using the Odoo framework, ORM, security mechanisms, views, and reporting capabilities.
 
 #### 3.1.1 Reuse, extend and custom development
 
-The team has approved three implementation approaches:
+The implementation uses three approaches:
 
 #### A. Reuse
 
@@ -190,32 +183,32 @@ Examples:
 - project health indicators.
 - Portfolio-level monitoring and reporting.
 
-The guiding principle is:
+The guiding principle remains:
 
 Reuse existing Odoo capabilities first, extend them where ProjectOps requires additional functionality, and create custom components only for requirements that cannot be adequately supported by the existing platform.
 
-The team should not create duplicate customer, user, project, task or accounting models before completing the Odoo fit-gap review. The final module dependencies must also reflect the native Odoo features selected for use.
+The module dependencies declared in `projectops_core/__manifest__.py` are `base`, `mail`, `project`, `hr_hourly_cost`, `hr_timesheet`, and `hr_expense`. The custom invoice/payment implementation is distinct from Odoo Accounting: do not describe it as native `account.move`/`account.payment` integration.
 
 | Functional Area | Odoo Starting Point | Approach | ProjectOps Responsibility |
 |----------------|--------------------|----------|--------------------------|
 | Customer management | `res.partner` | Reuse | Use native customer records. |
 | User management | `res.users` | Reuse | Use native Odoo users and groups. |
-| Employee information | `hr.employee` | Reuse + Extend | Maintain ProjectOps hourly cost information if approved by the team. |
+| Employee information | `hr.employee`, `res.users` | Reuse + Extend | Use native employee/user records and implemented hourly cost information. |
 | Project management | `project.project` | Reuse + Extend | Add ProjectOps-specific project and financial information. |
 | Task management | `project.task` | Reuse + Configure + Extend | Use native tasks and add required ProjectOps relationships or fields. |
-| Project assignments | Native project membership | Reuse + Custom | Use native membership where sufficient; add a custom assignment model if role and assignment-period requirements need it. |
-| Milestones | Native project functionality, if available and sufficient | Reuse or Custom | Create a custom milestone model only if the selected Odoo environment does not adequately support the required workflow. |
+| Project assignments | `projectops.assignment` | Custom | Store project/user role, assignment dates, and active/inactive state; uniqueness is per project and user. |
+| Milestones | `projectops.milestone` | Custom | Store project milestone data and expose related native tasks through the ProjectOps task link. |
 | Worklogs / Timesheets | `account.analytic.line` | Reuse + Extend | Add ProjectOps approval and historical cost information. |
 | Expenses | `hr.expense` | Reuse + Configure + Extend | Use native expense records and connect them to ProjectOps projects. |
 | Approval history | No directly equivalent ProjectOps approval register | Custom | Maintain traceable worklog and expense approval decisions. |
 | Recorded project cost | ProjectOps calculation logic | Custom | Calculate cost from approved worklogs and approved expenses. |
 | Budget and financial indicators | `project.project` and ProjectOps calculations | Extend + Custom | Maintain project budgets and calculate utilization and contribution indicators. |
-| Customer invoices | `account.move` | Reuse + Extend | Use native accounting invoices and connect them to projects where required. |
-| Customer payments | `account.payment` and accounting reconciliation | Reuse | Use native payment and reconciliation information. |
-| Individual project dashboard | Native project views | Reuse + Extend | Present ProjectOps project-level information. |
-| Portfolio dashboard | ProjectOps dashboard functionality | Custom | Display portfolio-wide project and financial indicators. |
-| Project health | ProjectOps calculation logic | Custom | Produce transparent rule-based health indicators. |
-| Printable project report | Odoo QWeb reporting | Reuse + Custom | Develop a ProjectOps-specific project summary report. |
+| Customer invoices | `projectops.invoice` | Custom | ProjectOps billing records with their own lifecycle and project relationship; no native accounting invoice integration is implemented. |
+| Customer payments | `projectops.payment` | Custom | ProjectOps payment records linked to ProjectOps invoices; no native accounting reconciliation integration is implemented. |
+| Individual project monitoring | Computed fields and project dashboard data method | Backend implemented; UI pending | Present project-level metrics using existing values. |
+| Portfolio dashboard | `get_portfolio_dashboard_data()` | Backend implemented; UI pending | Display portfolio metrics with existing access restrictions. |
+| Project health | ProjectOps calculation logic | Backend implemented; UI pending | Present rule-based health and its reason without duplicating calculations. |
+| Printable project report | Odoo QWeb reporting | Implemented | ProjectOps project summary PDF report. |
 | Security | Odoo access groups and record rules | Reuse + Configure + Extend | Define ProjectOps-specific roles and record-level restrictions. |
 
 ### 3.2 Key data relationships
@@ -231,9 +224,9 @@ The final relationship definitions and field specifications must remain consiste
 
 ### 3.3 Field definitions
 
-The following tables translate the ERD into proposed Odoo fields. Names and types should be treated as the shared baseline unless the team agrees to a change.
+The following tables describe the shared field contract. The source code remains authoritative if a table and model declaration differ.
 
-The proposed field types translate the ERD attributes into Odoo ORM types; they are not field types explicitly specified in the ERD. The model names shown are the proposed ProjectOps names. Where the fit-gap review selects a native Odoo model (see section 3.1), the same field names and meanings apply as extensions of, or mappings to, that native model.
+The field types are Odoo ORM types. Native models are extended where indicated; ProjectOps-specific entities use the custom model names shown.
 
 #### 3.3.1 Customer
 
@@ -484,7 +477,7 @@ The following requirements affect the data model and must be enforced in server-
 - Invoice numbers must be unique.
 - Monetary calculations must use the project's agreed currency and precision rules.
 
-Specific status values, transition rules, rejection/resubmission behavior, rounding rules and correction procedures remain subject to team agreement where they are not yet defined in the source documents.
+Workflow states, reviewer policy, cost calculation rules, billing/payment constraints, project completion guards, and health thresholds are recorded in [workflows-and-business-rules.md](workflows-and-business-rules.md). Treat a rule as implemented only where source and tests support it.
 
 ## 5. Security Architecture
 
@@ -497,11 +490,11 @@ The four internal roles are:
 - **Finance Officer** — billing records, payment tracking and relevant financial information.
 - **Team Member** — assigned work, task updates and submission of worklogs and expenses; no access to commercial data.
 
-The role-permission matrix is a draft. Permissions marked TBD must be agreed before they are implemented; TBD must not be treated as unrestricted access. The exact approval authority, record scope and visibility of approval history remain team decisions. Customer is currently treated as an external party represented by a customer record; customer login access is not defined in the project scope.
+The implementation defines role groups and server-side access controls. Operations Managers may review across projects; Project Managers may review projects they own or actively manage; Team Members and Finance have no review authority. Finance has read-only Expense access, with a model-level mutation guard protecting against additive ACL inheritance. Customer login access is not implemented.
 
 ## 6. Shared Interfaces and Methods
 
-The following method names are proposed contracts for communication between components. The team should use consistent names and behavior.
+These implemented method names are important integration points; inspect source for exact signatures and guards.
 
 | Model | Method | Expected behavior |
 |---|---|---|
@@ -538,21 +531,14 @@ The following method names are proposed contracts for communication between comp
 - Read the agreed project, task, cost, billing and payment fields.
 - Use the agreed calculation methods or computed fields rather than implementing separate conflicting formulas.
 
-## 7. Technical Design Decisions to Confirm
+## 7. Current Contracts and Remaining UI Work
 
-The following items must be resolved and reflected in the ERD and technical contracts before dependent implementation is finalized:
+Backend contracts below have been implemented. The Project form Financial Summary page now presents the existing cost and budget values. Remaining presentation work includes Billing/Payments and dashboard/health UI. Confirm any proposed contract change with the model owner before implementation.
 
-1. Which native Odoo models and modules will be reused, extended or replaced by custom models.
-2. Final model names, field names, data types, relationships and constraints.
-3. Where user hourly cost rates are maintained and who may change them.
-4. Exact workflow statuses, transitions, approval authority and rejection/resubmission rules.
-5. Record-level access boundaries and visibility of financial and approval information.
-6. Currency precision, cost calculations, payment adjustments and reversal handling.
-7. Required module dependencies for the selected Odoo edition and environment.
-8. Approval method names and authorization behavior.
-9. Calculation method names and computed-field dependencies.
-10. Which fields and relationships are needed by screens and reports.
-11. Project assignment and ownership rules used by record rules.
+1. **Complete:** The existing Project form contains a read-only Financial Summary page using existing computed fields and their field-level groups.
+2. **Next:** Inspect the actual `projectops.invoice` and `projectops.payment` fields, methods, ACLs, and record rules before designing views/actions and connecting the Financial Management menus.
+3. **Following:** Agree on and implement dashboard/health UI using existing backend APIs, without duplicating calculations or exposing restricted financial indicators.
+4. **Verification:** Run module upgrade and role-based end-to-end acceptance checks for the Financial Summary and later view/menu integrations; static checks alone do not confirm runtime behavior.
 
 Changes to shared models, fields, status values or method interfaces should be reviewed by affected team members and recorded in the shared technical contracts before implementation is changed.
 
@@ -563,4 +549,4 @@ Changes to shared models, fields, status values or method interfaces should be r
 - `project-plan-and-team-governance.md` — implementation roadmap, responsibilities and team practices.
 - `implementation-status.md` — current repository implementation baseline and test coverage.
 
-The architecture and data design should be kept consistent with the ProjectOps proposal, ERD, role-permission matrix, workflow diagrams and shared technical contracts. This document is a design baseline for review, not confirmation that all proposed technical decisions have been approved.
+Keep this document aligned with current source, the requirements, workflow decisions, and shared technical contracts. For current implementation and runtime status, see [implementation-status.md](implementation-status.md). Requirements in the overview remain product goals and do not imply that every UI is complete.

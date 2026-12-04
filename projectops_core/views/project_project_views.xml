@@ -375,6 +375,82 @@
                     </group>
                 </page>
            </xpath>
+            <xpath expr="//form/sheet/notebook/page[@name='projectops_expenses']" position="after">
+                <page name="projectops_billing"
+                      string="Billing"
+                      groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_finance">
+                    <group string="Billing Summary" col="2">
+                        <group>
+                            <field name="invoice_count" string="Invoice Count" readonly="1"/>
+                            <field name="total_billed_amount" string="Total Billed" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}" readonly="1"/>
+                            <field name="total_paid_amount" string="Total Paid" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="outstanding_billing_balance" string="Outstanding Balance"
+                                   widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                            <field name="overdue_invoice_count" string="Overdue Invoices" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Project Invoices" col="1">
+                        <field name="invoice_ids" mode="list,form" nolabel="1"
+                               context="{'default_project_id': id, 'list_view_ref': 'projectops_core.projectops_invoice_view_list', 'form_view_ref': 'projectops_core.projectops_invoice_view_form'}"/>
+                    </group>
+                </page>
+            </xpath>
+            <xpath expr="//form/sheet/notebook/page[@name='projectops_billing']" position="after">
+                <page name="projectops_financial_summary"
+                      string="Financial Summary"
+                      groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_finance">
+                    <group col="2">
+                        <group string="Recorded Costs">
+                            <field name="recorded_labour_cost"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                            <field name="recorded_expense_cost"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                            <field name="recorded_project_cost"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                        </group>
+                        <group string="Budget Position">
+                            <field name="cost_budget"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                            <field name="remaining_budget"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                            <div class="o_row">
+                                <field name="budget_utilization"
+                                       string="Budget Utilization"
+                                       readonly="1"
+                                       class="oe_inline"/>
+                                <span>%</span>
+                            </div>
+                            <field name="is_over_budget"
+                                   string="Over Cost Budget"
+                                   readonly="1"/>
+                        </group>
+                        <group string="Estimated Contribution">
+                            <field name="contract_value"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                            <field name="estimated_contribution"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
         </field>
     </record>
 
