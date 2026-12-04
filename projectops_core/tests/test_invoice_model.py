@@ -82,7 +82,91 @@ class TestInvoiceModel(TransactionCase):
                 'due_date': today - timedelta(days=1),
             })
 
-    def test_03_lifecycle_and_overdue_detection(self):
+    def test_03_invoice_currency_must_match_project(self):
+        today = fields.Date.context_today(self)
+        other_currency = self.env['res.currency'].with_context(active_test=False).search([
+            ('id', '!=', self.project.currency_id.id),
+        ], limit=1)
+        if not other_currency:
+            self.skipTest("No second currency is available for the currency mismatch test.")
+
+        Invoice = self.env['projectops.invoice'].with_user(self.user_finance)
+        with self.assertRaises(ValidationError):
+            Invoice.create({
+                'project_id': self.project.id,
+                'invoice_number': 'INV-CURRENCY-CREATE-MISMATCH',
+                'currency_id': other_currency.id,
+                'amount': 1000.0,
+                'issue_date': today,
+                'due_date': today + timedelta(days=10),
+            })
+
+        invoice = Invoice.create({
+            'project_id': self.project.id,
+            'invoice_number': 'INV-CURRENCY-WRITE-MISMATCH',
+            'amount': 1000.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=10),
+        })
+        with self.assertRaises(ValidationError):
+            invoice.write({'currency_id': other_currency.id})
+
+        other_project = self.env['project.project'].with_user(self.user_pm).create({
+            'project_code': 'PRJ-INV-CURRENCY-02',
+            'name': 'Invoice Currency Change Project',
+            'customer_id': self.customer.id,
+            'owner_user_id': self.user_pm.id,
+            'contract_value': 50000.0,
+            'cost_budget': 30000.0,
+            'currency_id': other_currency.id,
+        })
+        with self.assertRaises(ValidationError):
+            invoice.write({
+                'project_id': other_project.id,
+                'currency_id': self.project.currency_id.id,
+            })
+
+        # A project-only reassignment selects that project's currency atomically.
+        invoice.write({'project_id': other_project.id})
+        self.assertEqual(invoice.currency_id, other_currency)
+
+    def test_04_invoice_status_transitions_are_backend_controlled(self):
+        today = fields.Date.context_today(self)
+        Invoice = self.env['projectops.invoice'].with_user(self.user_finance)
+        for status in ('issued', 'paid', 'cancelled'):
+            with self.subTest(status=status):
+                with self.assertRaises(UserError):
+                    Invoice.create({
+                        'project_id': self.project.id,
+                        'invoice_number': 'INV-DIRECT-STATUS-' + status,
+                        'amount': 1000.0,
+                        'issue_date': today,
+                        'due_date': today + timedelta(days=10),
+                        'status': status,
+                    })
+
+        invoice = Invoice.create({
+            'project_id': self.project.id,
+            'invoice_number': 'INV-DIRECT-STATUS-WRITE',
+            'amount': 1000.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=10),
+        })
+        self.assertEqual(invoice.status, 'draft')
+        for status in ('issued', 'partially_paid', 'paid', 'cancelled'):
+            with self.subTest(write_status=status):
+                with self.assertRaises(UserError):
+                    invoice.write({'status': status})
+
+        invoice.action_issue()
+        self.assertEqual(invoice.status, 'issued')
+        with self.assertRaises(UserError):
+            invoice.action_issue()
+
+        with self.assertRaises(UserError):
+            invoice.write({'status': 'cancelled'})
+
+    def test_05_lifecycle_and_overdue_detection(self):
         today = fields.Date.context_today(self)
         inv_overdue = self.env['projectops.invoice'].with_user(self.user_finance).create({
             'project_id': self.project.id,
