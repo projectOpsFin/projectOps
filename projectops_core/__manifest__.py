@@ -1,4 +1,4 @@
-{
+{ # pyright: ignore[reportUnusedExpression]
     'name': 'ProjectOps',
     'version': '19.0.1.0.0',
     'summary': 'Project management and business operations',

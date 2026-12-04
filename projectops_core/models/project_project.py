@@ -489,7 +489,7 @@ class ProjectProject(models.Model):
             approved_worklogs = project_sudo.worklog_ids.filtered(lambda w: w.status == 'approved')
             approved_expenses = project_sudo.expense_ids.filtered(lambda e: e.status == 'approved')
 
-            approved_hours = sum(approved_worklogs.mapped('unit_amount'))
+            approved_hours = sum(approved_worklogs.mapped('unit_amount')) # pyright: ignore[reportCallIssue]
             labour_cost = sum(w._get_recorded_cost_in_currency(target_currency) for w in approved_worklogs)
             expense_cost = sum(e._get_recorded_cost_in_currency(target_currency) for e in approved_expenses)
 
@@ -917,8 +917,8 @@ class ProjectProject(models.Model):
             'by_health': by_health,
             'overdue_task_projects_count': len(projects.filtered('has_overdue_tasks')),
             'overdue_milestone_projects_count': len(projects.filtered('has_overdue_milestones')),
-            'total_approved_hours': round(sum(projects.mapped('approved_hours')), 2),
-            'average_progress': round(sum(projects.mapped('progress')) / total_projects, 2) if total_projects else 0.0,
+            'total_approved_hours': round(sum(projects.mapped('approved_hours')), 2),# pyright: ignore[reportCallIssue]
+            'average_progress': round(sum(projects.mapped('progress')) / total_projects, 2) if total_projects else 0.0, # pyright: ignore[reportCallIssue]
             'projects': [p.get_project_dashboard_data() for p in projects],
         }
 
