@@ -1,6 +1,6 @@
 {
     'name': 'ProjectOps',
-    'version': '19.0.1.0.1',
+    'version': '19.0.1.0.2',
     'summary': 'Project management and business operations',
     'description': """
         ProjectOps provides integrated project delivery management,
