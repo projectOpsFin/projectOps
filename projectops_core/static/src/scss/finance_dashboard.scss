@@ -1,0 +1,581 @@
+.o_projectops_finance_dashboard {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 18px 22px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* Header */
+.po_fin_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.po_fin_title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.po_fin_subtitle {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.po_fin_header_actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.po_period_select_wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    border: 1px solid #dbe2ec;
+    border-radius: 8px;
+    padding: 0 10px;
+    height: 36px;
+}
+
+.po_period_icon {
+    color: #475569;
+    font-size: 13px;
+}
+
+.po_period_select {
+    border: none;
+    background: transparent;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+}
+
+.po_fin_primary_btn {
+    border: none;
+    background: #6d4aff;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 14px;
+    height: 36px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+
+    &:hover {
+        background: #5b38eb;
+    }
+}
+
+/* KPI Grid */
+.po_fin_kpi_grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.po_fin_kpi_card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 1px solid #e6ebf2;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+
+    &.is-clickable {
+        cursor: pointer;
+    }
+}
+
+.po_fin_kpi_icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+
+    &.is-purple {
+        background: #ede9fe;
+        color: #6d4aff;
+    }
+    &.is-green {
+        background: #dcfce7;
+        color: #16a34a;
+    }
+    &.is-amber {
+        background: #fef3c7;
+        color: #d97706;
+    }
+    &.is-red {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+}
+
+.po_fin_kpi_label {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.po_fin_kpi_value {
+    font-size: 21px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+}
+
+/* Cards & Grids */
+.po_fin_mid_grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 16px;
+}
+
+.po_fin_lower_grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 16px;
+}
+
+.po_fin_card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 18px 20px;
+    border: 1px solid #e6ebf2;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.po_fin_card_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.po_fin_card_title_wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.po_fin_card_icon {
+    color: #6d4aff;
+    font-size: 15px;
+}
+
+.po_fin_card_title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.po_fin_link_btn {
+    border: none;
+    background: transparent;
+    color: #6d4aff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 4px;
+    cursor: pointer;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+/* Donut */
+.po_fin_donut_body {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 6px 8px;
+}
+
+.po_fin_donut_ring {
+    width: 136px;
+    height: 136px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.po_fin_donut_hole {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.po_fin_donut_caption {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.po_fin_donut_total {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.1;
+}
+
+.po_fin_legend {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.po_fin_legend_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #1e293b;
+}
+
+.po_fin_legend_label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+}
+
+.po_fin_dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/* Payment Activity */
+.po_fin_payment_list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.po_fin_payment_row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #eef2f7;
+    background: #f8fafc;
+    cursor: pointer;
+
+    &:hover {
+        background: #f1f5f9;
+    }
+}
+
+.po_fin_pay_check {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #dcfce7;
+    color: #16a34a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.po_fin_pay_main {
+    flex: 1;
+    min-width: 0;
+}
+
+.po_fin_pay_ref {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.po_fin_pay_inv {
+    font-size: 11.5px;
+    color: #64748b;
+}
+
+.po_fin_pay_right {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.po_fin_pay_amount {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.po_fin_pay_date {
+    font-size: 11px;
+    color: #64748b;
+}
+
+/* Tables */
+.po_fin_table {
+    font-size: 12.5px;
+
+    th {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #64748b;
+        border-bottom: 1px solid #e2e8f0;
+        background: #f8fafc;
+    }
+
+    td {
+        color: #1e293b;
+        border-color: #f1f5f9;
+    }
+}
+
+.po_fin_table_row {
+    cursor: pointer;
+}
+
+.po_fin_status_pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &.is-green {
+        background: #dcfce7;
+        color: #166534;
+    }
+    &.is-amber {
+        background: #fef3c7;
+        color: #92400e;
+    }
+    &.is-blue {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+    &.is-red {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+}
+
+/* Quick Actions */
+.po_fin_quick_grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.po_fin_quick_btn {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+        background: #eef2ff;
+        border-color: #c7d2fe;
+    }
+}
+
+.po_fin_quick_icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #6d4aff;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+}
+
+@media (max-width: 1100px) {
+    .po_fin_kpi_grid,
+    .po_fin_quick_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .po_fin_mid_grid,
+    .po_fin_lower_grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .po_fin_kpi_grid,
+    .po_fin_quick_grid {
+        grid-template-columns: 1fr;
+    }
+    .po_fin_donut_body {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@if $o-webclient-color-scheme == dark {
+    .o_projectops_finance_dashboard {
+        .po_fin_title,
+        .po_fin_kpi_value,
+        .po_fin_card_title,
+        .po_fin_donut_total,
+        .po_fin_legend_row,
+        .po_fin_pay_ref,
+        .po_fin_pay_amount {
+            color: $o-gray-900;
+        }
+
+        .po_fin_subtitle,
+        .po_fin_kpi_label,
+        .po_fin_donut_caption,
+        .po_fin_pay_inv,
+        .po_fin_pay_date,
+        .po_period_icon {
+            color: $o-gray-600;
+        }
+
+        .po_period_select_wrap {
+            background: $o-view-background-color;
+            border-color: $o-gray-300;
+        }
+
+        .po_period_select {
+            color: $o-gray-900;
+
+            option {
+                background: $o-view-background-color;
+                color: $o-gray-900;
+            }
+        }
+
+        .po_fin_kpi_card,
+        .po_fin_card {
+            background: $o-view-background-color;
+            border-color: $o-gray-300;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        }
+
+        .po_fin_donut_hole {
+            background: $o-view-background-color;
+        }
+
+        .po_fin_kpi_icon {
+            &.is-purple {
+                background: rgba(109, 74, 255, 0.2);
+                color: #a78bfa;
+            }
+            &.is-green {
+                background: rgba(34, 197, 94, 0.18);
+                color: #4ade80;
+            }
+            &.is-amber {
+                background: rgba(245, 158, 11, 0.18);
+                color: #fbbf24;
+            }
+            &.is-red {
+                background: rgba(239, 68, 68, 0.18);
+                color: #f87171;
+            }
+        }
+
+        .po_fin_card_icon,
+        .po_fin_link_btn {
+            color: #a78bfa;
+        }
+
+        .po_fin_payment_row {
+            background: $o-gray-100;
+            border-color: $o-gray-300;
+
+            &:hover {
+                background: $o-gray-300;
+            }
+        }
+
+        .po_fin_pay_check {
+            background: rgba(34, 197, 94, 0.18);
+            color: #4ade80;
+        }
+
+        .po_fin_table {
+            th {
+                background: $o-gray-100;
+                color: $o-gray-700;
+                border-bottom-color: $o-gray-300;
+            }
+
+            td {
+                color: $o-gray-900;
+                border-color: $o-gray-300;
+            }
+        }
+
+        .po_fin_status_pill {
+            &.is-green {
+                background: rgba(34, 197, 94, 0.18);
+                color: #4ade80;
+            }
+            &.is-amber {
+                background: rgba(245, 158, 11, 0.18);
+                color: #fbbf24;
+            }
+            &.is-blue {
+                background: rgba(59, 130, 246, 0.18);
+                color: #60a5fa;
+            }
+            &.is-red {
+                background: rgba(239, 68, 68, 0.18);
+                color: #f87171;
+            }
+        }
+
+        .po_fin_quick_btn {
+            background: $o-gray-100;
+            border-color: $o-gray-300;
+            color: $o-gray-900;
+
+            &:hover {
+                background: $o-gray-300;
+                border-color: $o-gray-400;
+            }
+        }
+    }
+}

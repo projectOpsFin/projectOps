@@ -401,3 +401,79 @@ class TestStep7ReportingAndHealth(TransactionCase):
         for non_pm in (self.user_finance, self.user_member):
             with self.assertRaises(AccessError):
                 self.env['project.project'].with_user(non_pm).get_pm_dashboard_data()
+
+    def test_finance_dashboard_data_and_security(self):
+        project = self._create_project('PRJ-FIN-01', 'Finance Dash Project', contract_value=15000.0, cost_budget=4000.0)
+        today = fields.Date.context_today(self)
+        inv = self.env['projectops.invoice'].with_user(self.user_finance).create({
+            'invoice_number': 'INV-FIN-001',
+            'project_id': project.id,
+            'amount': 5000.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=10),
+        })
+        inv.with_user(self.user_finance).action_issue()
+        self.env['projectops.payment'].with_user(self.user_finance).create({
+            'invoice_id': inv.id,
+            'amount': 2000.0,
+            'payment_date': today,
+            'payment_reference': 'PAY-FIN-001',
+        })
+
+        fin_data = self.env['project.project'].with_user(self.user_finance).get_finance_dashboard_data('this_month')
+        self.assertGreaterEqual(fin_data['total_invoiced'], 5000.0)
+        self.assertGreaterEqual(fin_data['payments_received'], 2000.0)
+        self.assertGreaterEqual(fin_data['outstanding_balance'], 3000.0)
+        self.assertTrue(any(r['invoice_number'] == 'INV-FIN-001' for r in fin_data['recent_invoices']))
+        self.assertTrue(any(p['payment_reference'] == 'PAY-FIN-001' for p in fin_data['recent_payments']))
+
+        # Ops Manager inherits Finance Officer and can also access
+        ops_fin = self.env['project.project'].with_user(self.user_ops).get_finance_dashboard_data('all')
+        self.assertGreaterEqual(ops_fin['total_invoiced'], 5000.0)
+
+        # Server-side enforcement: PM and Team Member cannot call get_finance_dashboard_data
+        for non_fin in (self.user_pm, self.user_member):
+            with self.assertRaises(AccessError):
+                self.env['project.project'].with_user(non_fin).get_finance_dashboard_data()
+
+    def test_member_dashboard_data_and_br12_isolation(self):
+        project = self._create_project('PRJ-MEM-01', 'Member Dash Project', contract_value=15000.0, cost_budget=4000.0)
+        self.env['projectops.assignment'].with_user(self.user_pm).create({
+            'project_id': project.id,
+            'user_id': self.user_member.id,
+            'project_role': 'member',
+        })
+        today = fields.Date.context_today(self)
+        task = self.env['project.task'].with_user(self.user_pm).create({
+            'name': 'Member Assigned Task',
+            'project_id': project.id,
+            'assignee_user_id': self.user_member.id,
+            'deadline': today + timedelta(days=1),
+            'status': 'in_progress',
+            'progress': 40.0,
+        })
+        worklog = self.env['account.analytic.line'].with_user(self.user_member).create({
+            'name': 'Member Worklog',
+            'project_id': project.id,
+            'task_id': task.id,
+            'date': today,
+            'unit_amount': 3.5,
+        })
+        worklog.with_user(self.user_member).action_submit()
+
+        member_data = self.env['project.project'].with_user(self.user_member).get_member_dashboard_data()
+        self.assertGreaterEqual(member_data['open_tasks_count'], 1)
+        self.assertGreaterEqual(member_data['due_soon_count'], 1)
+        self.assertGreaterEqual(member_data['hours_this_week'], 3.5)
+        self.assertGreaterEqual(member_data['submitted_worklogs_count'], 1)
+        self.assertTrue(any(t['task_id'] == task.id for t in member_data['tasks']))
+
+        # BR-12: no commercial keys exposed on Team Member dashboard payload
+        for forbidden_key in (
+            'contract_value',
+            'cost_budget',
+            'total_contract_value',
+            'total_recorded_project_cost',
+            'total_outstanding_balance',
+        ):
+            self.assertNotIn(forbidden_key, member_data)
