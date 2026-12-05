@@ -126,7 +126,7 @@ class ProjectopsAssignment(models.Model):
                     raise ValidationError("A user cannot have duplicate assignment records for the same project.")
         affected_projects = self.mapped('project_id')
         res = super().write(vals)
-        affected_projects |= self.mapped('project_id')
+        affected_projects |= self.mapped('project_id') #pyright: ignore[reportOperatorIssue]
         if 'active' in vals or 'user_id' in vals or 'project_id' in vals:
             for record in self:
                 if not record.project_id or not record.user_id:
