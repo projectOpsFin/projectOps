@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+from datetime import timedelta
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
@@ -975,3 +977,206 @@ class ProjectProject(models.Model):
             })
 
         return result
+
+    @api.model
+    def get_owner_dashboard_data(self):
+        """Return Owner / Operations Manager landing page metrics with server-side role check."""
+        if not self.env.user.has_group('projectops_core.group_projectops_manager'):
+            raise AccessError("Only an Owner / Operations Manager can access the Owner Dashboard.")
+
+        portfolio = self.get_portfolio_dashboard_data()
+        overdue_tasks_count = self.env['project.task'].search_count([
+            ('project_id', '!=', False),
+            ('is_overdue', '=', True),
+        ])
+        unpaid_invoices_count = self.env['projectops.invoice'].search_count([
+            ('status', 'in', ('issued', 'partially_paid')),
+            ('outstanding_balance', '>', 0.0),
+        ])
+        by_health = portfolio.get('by_health', {})
+        attention_projects_count = by_health.get('red', 0) + by_health.get('amber', 0)
+        today = fields.Date.context_today(self)
+
+        return {
+            **portfolio,
+            'today_label': f"{today.strftime('%b')} {today.day}, {today.year}",
+            'active_projects_count': portfolio.get('by_state', {}).get('in_progress', 0),
+            'overdue_tasks_count': overdue_tasks_count,
+            'attention_projects_count': attention_projects_count,
+            'unpaid_invoices_count': unpaid_invoices_count,
+        }
+
+    @api.model
+    def get_pm_dashboard_data(self):
+        """Return Project Manager landing page metrics scoped to owned/managed projects."""
+        if not self.env.user.has_group('projectops_core.group_projectops_project_manager'):
+            raise AccessError("Only a Project Manager can access the Project Manager Dashboard.")
+
+        uid = self.env.uid
+        managed_domain = [
+            '|',
+            ('owner_user_id', '=', uid),
+            ('assignment_ids', 'any', [
+                ('user_id', '=', uid),
+                ('project_role', '=', 'manager'),
+                ('active', '=', True),
+            ]),
+        ]
+        portfolio = self.get_portfolio_dashboard_data(managed_domain)
+        managed_project_ids = [p['project_id'] for p in portfolio.get('projects', [])]
+
+        today = fields.Date.context_today(self)
+        Task = self.env['project.task']
+        tasks_in_progress_count = Task.search_count([
+            ('project_id', 'in', managed_project_ids),
+            ('status', '=', 'in_progress'),
+        ]) if managed_project_ids else 0
+        overdue_tasks_count = Task.search_count([
+            ('project_id', 'in', managed_project_ids),
+            ('is_overdue', '=', True),
+        ]) if managed_project_ids else 0
+
+        # Tasks requiring attention: overdue or due within the next 3 days
+        soon_cutoff = today + timedelta(days=3)
+        attention_tasks_recs = Task.search([
+            ('project_id', 'in', managed_project_ids),
+            ('status', 'not in', ('done', 'cancelled')),
+            ('is_closed', '=', False),
+            '|',
+            ('is_overdue', '=', True),
+            '&',
+            ('deadline', '!=', False),
+            ('deadline', '<=', soon_cutoff),
+        ], order='deadline asc, id asc', limit=6) if managed_project_ids else Task.browse()
+
+        attention_tasks = []
+        for task in attention_tasks_recs:
+            eff_date = task.deadline or (task.date_deadline.date() if task.date_deadline else False)
+            if eff_date and eff_date < today:
+                delta = (today - eff_date).days
+                due_label = f"Overdue {delta} day" if delta == 1 else f"Overdue {delta} days"
+                due_tone = 'danger'
+            elif eff_date == today:
+                due_label = "Due today"
+                due_tone = 'warning'
+            elif eff_date == today + timedelta(days=1):
+                due_label = "Due tomorrow"
+                due_tone = 'info'
+            elif eff_date:
+                delta = (eff_date - today).days
+                due_label = f"Due in {delta} days"
+                due_tone = 'info'
+            else:
+                due_label = "Attention"
+                due_tone = 'info'
+
+            assignee_name = task.assignee_user_id.name or (
+                task.user_ids[:1].name if task.user_ids else 'Unassigned'
+            )
+            attention_tasks.append({
+                'task_id': task.id,
+                'name': task.name,
+                'assignee_name': assignee_name,
+                'due_label': due_label,
+                'due_tone': due_tone,
+            })
+
+        # Pending approvals (submitted items on owned/managed projects, excluding self-submissions)
+        Worklog = self.env['account.analytic.line']
+        Expense = self.env['hr.expense']
+        pending_worklog_recs = Worklog.search([
+            ('project_id', 'in', managed_project_ids),
+            ('status', '=', 'submitted'),
+            ('user_id', '!=', uid),
+        ], order='date desc, id desc', limit=10) if managed_project_ids else Worklog.browse()
+        pending_worklogs_total = Worklog.search_count([
+            ('project_id', 'in', managed_project_ids),
+            ('status', '=', 'submitted'),
+            ('user_id', '!=', uid),
+        ]) if managed_project_ids else 0
+
+        pending_expense_recs = Expense.search([
+            ('project_id', 'in', managed_project_ids),
+            ('status', '=', 'submitted'),
+            ('submitted_by_user_id', '!=', uid),
+        ], order='date desc, id desc', limit=10) if managed_project_ids else Expense.browse()
+        pending_expenses_total = Expense.search_count([
+            ('project_id', 'in', managed_project_ids),
+            ('status', '=', 'submitted'),
+            ('submitted_by_user_id', '!=', uid),
+        ]) if managed_project_ids else 0
+
+        pending_worklogs = [
+            {
+                'id': wl.id,
+                'submitter_name': wl.user_id.name or '-',
+                'project_name': wl.project_id.name or '-',
+                'date_label': f"{wl.date.strftime('%b')} {wl.date.day:02d}, {wl.date.year}" if wl.date else '-',
+            }
+            for wl in pending_worklog_recs
+        ]
+        pending_expenses = [
+            {
+                'id': exp.id,
+                'submitter_name': exp.submitted_by_user_id.name or exp.employee_id.name or '-',
+                'project_name': exp.project_id.name or '-',
+                'date_label': f"{exp.date.strftime('%b')} {exp.date.day:02d}, {exp.date.year}" if exp.date else '-',
+            }
+            for exp in pending_expense_recs
+        ]
+
+        # Weekly workload: logged worklog hours Mon-Fri of current week on managed projects
+        week_start = today - timedelta(days=today.weekday())
+        week_days = [week_start + timedelta(days=i) for i in range(5)]
+        day_hours = {d: 0.0 for d in week_days}
+        if managed_project_ids:
+            week_lines = Worklog.search([
+                ('project_id', 'in', managed_project_ids),
+                ('date', '>=', week_days[0]),
+                ('date', '<=', week_days[-1]),
+            ])
+            for line in week_lines:
+                if line.date in day_hours:
+                    day_hours[line.date] += line.unit_amount or 0.0
+        weekly_workload = [
+            {
+                'day': d.strftime('%a'),
+                'hours': round(day_hours[d], 1),
+            }
+            for d in week_days
+        ]
+
+        # Upcoming milestones on managed projects
+        Milestone = self.env['projectops.milestone']
+        milestone_recs = Milestone.search([
+            ('project_id', 'in', managed_project_ids),
+            ('due_date', '>=', today),
+            ('status', 'not in', ('completed', 'cancelled')),
+        ], order='due_date asc, id asc', limit=4) if managed_project_ids else Milestone.browse()
+        upcoming_milestones = [
+            {
+                'id': ms.id,
+                'title': ms.title,
+                'project_id': ms.project_id.id,
+                'due_label': f"{ms.due_date.strftime('%b')} {ms.due_date.day:02d}" if ms.due_date else '-',
+            }
+            for ms in milestone_recs
+        ]
+
+        return {
+            **portfolio,
+            'user_name': self.env.user.name,
+            'today_label': f"{today.strftime('%A')}, {today.day} {today.strftime('%B')} {today.year}",
+            'managed_project_ids': managed_project_ids,
+            'active_projects_count': portfolio.get('by_state', {}).get('in_progress', 0),
+            'tasks_in_progress_count': tasks_in_progress_count,
+            'overdue_tasks_count': overdue_tasks_count,
+            'pending_worklogs_count': pending_worklogs_total,
+            'pending_expenses_count': pending_expenses_total,
+            'pending_reviews_count': pending_worklogs_total + pending_expenses_total,
+            'weekly_workload': weekly_workload,
+            'upcoming_milestones': upcoming_milestones,
+            'attention_tasks': attention_tasks,
+            'pending_worklogs': pending_worklogs,
+            'pending_expenses': pending_expenses,
+        }

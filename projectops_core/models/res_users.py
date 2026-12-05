@@ -49,6 +49,7 @@ class ResUsers(models.Model):
         for user in records:
             if user.hourly_cost_rate and user.sudo().employee_id:
                 user.sudo().employee_id.hourly_cost = user.hourly_cost_rate
+        records._ensure_projectops_home_action()
         return records
 
     def write(self, vals):
@@ -59,7 +60,39 @@ class ResUsers(models.Model):
             for user in self:
                 if user.sudo().employee_id:
                     user.sudo().employee_id.with_context(_projectops_syncing_hourly_cost=True).hourly_cost = user.hourly_cost_rate
+        if any(k in vals for k in ('group_ids', 'groups_id', 'share')) and not self.env.context.get('_projectops_assigning_home_action'):
+            self._ensure_projectops_home_action()
         return res
+
+    def _ensure_projectops_home_action(self):
+        """Set action_projectops_home as Home Action for ProjectOps users without a custom one."""
+        home_action = self.env.ref('projectops_core.action_projectops_home', raise_if_not_found=False)
+        member_group = self.env.ref('projectops_core.group_projectops_team_member', raise_if_not_found=False)
+        discuss_action = self.env.ref('mail.action_discuss', raise_if_not_found=False)
+        if not home_action or not member_group:
+            return
+        targets = self.sudo().filtered(
+            lambda u: (not u.action_id or (discuss_action and u.action_id == discuss_action))
+            and not u.share
+            and member_group in u.all_group_ids
+        )
+        if targets:
+            targets.with_context(_projectops_assigning_home_action=True).write({'action_id': home_action.id})
+
+    @api.model
+    def _assign_projectops_home_action(self):
+        """Data-hook helper to assign action_projectops_home to existing ProjectOps users."""
+        member_group = self.env.ref('projectops_core.group_projectops_team_member', raise_if_not_found=False)
+        if not member_group:
+            return
+        discuss_action = self.env.ref('mail.action_discuss', raise_if_not_found=False)
+        domain = [('share', '=', False)]
+        if discuss_action:
+            domain += ['|', ('action_id', '=', False), ('action_id', '=', discuss_action.id)]
+        else:
+            domain += [('action_id', '=', False)]
+        users = self.sudo().search(domain)
+        users._ensure_projectops_home_action()
 
 
 class HrEmployee(models.Model):

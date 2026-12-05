@@ -4,6 +4,7 @@
     <menuitem
         id="menu_projectops_root"
         name="ProjectOps"
+        action="action_projectops_home"
         sequence="10"
     />
 

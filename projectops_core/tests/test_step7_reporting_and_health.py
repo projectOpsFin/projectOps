@@ -319,3 +319,85 @@ class TestStep7ReportingAndHealth(TransactionCase):
             self.env['report.projectops_core.report_project_summary'].with_user(self.user_member)._get_report_values(
                 [project.id]
             )
+
+    def test_owner_dashboard_data_and_home_action_security(self):
+        project = self._create_project('PRJ-OWN-01', 'Owner Dash Project', contract_value=12000.0, cost_budget=3000.0)
+        today = fields.Date.context_today(self)
+        self.env['project.task'].with_user(self.user_pm).create({
+            'name': 'Overdue Owner Task',
+            'project_id': project.id,
+            'deadline': today - timedelta(days=2),
+            'status': 'in_progress',
+        })
+        invoice = self.env['projectops.invoice'].with_user(self.user_finance).create({
+            'invoice_number': 'INV-OWN-001',
+            'project_id': project.id,
+            'amount': 2500.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=7),
+        })
+        invoice.with_user(self.user_finance).action_issue()
+
+        owner_data = self.env['project.project'].with_user(self.user_ops).get_owner_dashboard_data()
+        self.assertGreaterEqual(owner_data['active_projects_count'], 1)
+        self.assertGreaterEqual(owner_data['overdue_tasks_count'], 1)
+        self.assertGreaterEqual(owner_data['attention_projects_count'], 1)
+        self.assertGreaterEqual(owner_data['unpaid_invoices_count'], 1)
+        self.assertIn('today_label', owner_data)
+
+        home_action = self.env.ref('projectops_core.action_projectops_home')
+        self.assertEqual(self.user_ops.action_id, home_action)
+
+        # Server-side enforcement: non-Owner roles cannot call get_owner_dashboard_data
+        for non_owner in (self.user_pm, self.user_finance, self.user_member):
+            with self.assertRaises(AccessError):
+                self.env['project.project'].with_user(non_owner).get_owner_dashboard_data()
+
+    def test_pm_dashboard_data_scoping_and_security(self):
+        owned_project = self._create_project('PRJ-PM-01', 'PM Owned Project', contract_value=9000.0, cost_budget=2500.0)
+        other_project = self.env['project.project'].with_user(self.user_ops).create({
+            'project_code': 'PRJ-PM-02',
+            'name': 'Ops Only Project',
+            'customer_id': self.customer.id,
+            'owner_user_id': self.user_ops.id,
+            'state': 'in_progress',
+        })
+        self.env['projectops.assignment'].with_user(self.user_pm).create({
+            'project_id': owned_project.id,
+            'user_id': self.user_member.id,
+            'project_role': 'member',
+        })
+        today = fields.Date.context_today(self)
+        self.env['project.task'].with_user(self.user_pm).create({
+            'name': 'PM Active Task',
+            'project_id': owned_project.id,
+            'deadline': today,
+            'status': 'in_progress',
+        })
+        self.env['projectops.milestone'].with_user(self.user_pm).create({
+            'project_id': owned_project.id,
+            'title': 'PM Upcoming Milestone',
+            'due_date': today + timedelta(days=2),
+            'status': 'planned',
+        })
+        wl = self.env['account.analytic.line'].with_user(self.user_member).create({
+            'name': 'Submitted Member Worklog',
+            'project_id': owned_project.id,
+            'date': today,
+            'unit_amount': 3.5,
+        })
+        wl.with_user(self.user_member).action_submit()
+
+        pm_data = self.env['project.project'].with_user(self.user_pm).get_pm_dashboard_data()
+        returned_ids = [p['project_id'] for p in pm_data['projects']]
+        self.assertIn(owned_project.id, returned_ids)
+        self.assertNotIn(other_project.id, returned_ids)
+        self.assertGreaterEqual(pm_data['tasks_in_progress_count'], 1)
+        self.assertGreaterEqual(pm_data['pending_worklogs_count'], 1)
+        self.assertTrue(any(m['title'] == 'PM Upcoming Milestone' for m in pm_data['upcoming_milestones']))
+        self.assertEqual(len(pm_data['weekly_workload']), 5)
+
+        # Server-side enforcement: non-PM roles (Finance, Team Member) cannot call get_pm_dashboard_data
+        for non_pm in (self.user_finance, self.user_member):
+            with self.assertRaises(AccessError):
+                self.env['project.project'].with_user(non_pm).get_pm_dashboard_data()
