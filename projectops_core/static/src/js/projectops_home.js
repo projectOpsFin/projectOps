@@ -5,12 +5,14 @@ import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 
+import { FinanceDashboard } from "./finance_dashboard";
+import { MemberDashboard } from "./member_dashboard";
 import { OwnerDashboard } from "./owner_dashboard";
 import { PmDashboard } from "./pm_dashboard";
 
 export class ProjectopsHome extends Component {
     static template = "projectops_core.ProjectopsHome";
-    static components = { OwnerDashboard, PmDashboard };
+    static components = { OwnerDashboard, PmDashboard, FinanceDashboard, MemberDashboard };
     static props = {
         action: { type: Object, optional: true },
         actionId: { type: Number, optional: true },

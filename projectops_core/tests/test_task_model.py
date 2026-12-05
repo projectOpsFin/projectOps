@@ -135,3 +135,23 @@ class TestTaskModel(TransactionCase):
 
         with self.assertRaises(UserError):
             task.action_cancel()
+
+    def test_done_status_always_forces_full_progress(self):
+        """Creating or updating a task with status='done' always sets progress=100."""
+        created_done = self.env['project.task'].with_user(self.pm).create({
+            'project_id': self.project_a.id,
+            'title': 'Created Done Task',
+            'assignee_user_id': self.member.id,
+            'status': 'done',
+            'progress': 0.0,
+        })
+        self.assertEqual(created_done.progress, 100.0)
+
+        task = self.env['project.task'].with_user(self.pm).create({
+            'project_id': self.project_a.id,
+            'title': 'Updated Done Task',
+            'assignee_user_id': self.member.id,
+            'progress': 10.0,
+        })
+        task.write({'status': 'done', 'progress': 10.0})
+        self.assertEqual(task.progress, 100.0)
