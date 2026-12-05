@@ -12,23 +12,23 @@
 
 <br/>
 
-![Status](https://img.shields.io/badge/status-pre--implementation-orange)
+![Status](https://img.shields.io/badge/status-implementation%20complete%20pending%20acceptance-blue)
 ![Platform](https://img.shields.io/badge/platform-Odoo%2019-purple)
 ![Database](https://img.shields.io/badge/database-PostgreSQL-336791)
 ![License](https://img.shields.io/badge/license-LGPL--3-blue)
 
 </div>
 
-> [!WARNING]
-> **The ProjectOps MVP is not implemented yet.**
+> [!NOTE]
+> **Core ProjectOps functionality is implemented in the addon source.**
 >
-> This repository contains an Odoo add-on skeleton and a requirements baseline. Customer, project, worklog, expense, billing, dashboard, reporting, and security capabilities described here are planned unless specifically identified as implemented.
+> Customer and project management, delivery workflows, approvals, project financial summaries, billing and payment screens, dashboards, and project reports are present. This reflects repository source; it does not by itself certify installation, database upgrade, or end-to-end acceptance.
 
 ---
 
 ## Overview
 
-ProjectOps is being designed as an integrated, Odoo-based operational system for service businesses.
+ProjectOps is an integrated, Odoo-based operational system for service businesses.
 
 It connects delivery information with project-level financial visibility:
 
@@ -55,25 +55,25 @@ ProjectOps is **not** a complete accounting, payroll, HR, procurement, or invent
 
 ## Implementation status
 
-The repository is at a **module-foundation and requirements** stage.
+The repository contains a substantial Odoo 19 implementation. Feature presence below reflects current source; runtime installation and role-based acceptance are tracked separately.
 
 | Component | Status | What exists |
 |:--|:--:|:--|
-| Odoo add-on metadata | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Installable manifest with application and version metadata |
-| ProjectOps navigation | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | One top-level menu item |
-| Custom models | ![Missing](https://img.shields.io/badge/not%20implemented-lightgrey) | No Python models are present |
-| XML views | ![Partial](https://img.shields.io/badge/menu%20only-orange) | A menu declaration only |
-| Security groups and record rules | ![Missing](https://img.shields.io/badge/not%20implemented-lightgrey) | No security configuration exists |
-| Access control CSV | ![Missing](https://img.shields.io/badge/not%20implemented-lightgrey) | No model access rights are defined |
-| Customer and project management | ![Planned](https://img.shields.io/badge/planned-blue) | Requirements and proposed architecture only |
-| Tasks and milestones | ![Planned](https://img.shields.io/badge/planned-blue) | Requirements and proposed architecture only |
-| Worklogs and approvals | ![Planned](https://img.shields.io/badge/planned-blue) | Business rules defined; implementation absent |
-| Expenses and approvals | ![Planned](https://img.shields.io/badge/planned-blue) | Business rules defined; implementation absent |
-| Costs and budget utilization | ![Planned](https://img.shields.io/badge/planned-blue) | Calculations are specified only in documentation |
-| Billing and payments | ![Planned](https://img.shields.io/badge/planned-blue) | Requirements exist; no invoice or payment models |
-| Dashboards and health | ![Planned](https://img.shields.io/badge/planned-blue) | Target metrics are documented but not implemented |
-| PDF reports | ![Missing](https://img.shields.io/badge/not%20implemented-lightgrey) | No QWeb report exists |
-| Automated tests | ![Missing](https://img.shields.io/badge/not%20implemented-lightgrey) | No test suite or test command exists |
+| Odoo add-on metadata | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Odoo 19 manifest, dependencies, data loading and backend asset registration |
+| ProjectOps navigation | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Customer, project, time/expense, financial management, approval and reporting menus |
+| Custom and extended models | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Native model extensions plus ProjectOps milestone, assignment, approval, invoice and payment models |
+| XML views | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Customer, project workspace, delivery, worklog, expense, billing, payment and reporting views |
+| Security groups and record rules | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Role groups, model access, scoped project/financial rules and backend workflow guards |
+| Access control CSV | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Model ACLs, including reviewer wizard access |
+| Customer and project management | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Customer views and ProjectOps project list/form/workspace |
+| Tasks, milestones and assignments | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Delivery models and project workspace interfaces |
+| Worklogs and approvals | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Submission, review, history, reviewer queue and recorded-cost integration |
+| Expenses and approvals | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Receipt workflow, review wizard, history, reviewer queue and Finance read-only guard |
+| Costs and budget utilization | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Approved costs and project Financial Summary tab |
+| Billing and payments | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Custom invoice/payment screens, menus and project Billing tab |
+| Dashboards and health | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Portfolio dashboard, project health, graph/pivot reporting views |
+| PDF reports | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | QWeb project summary report |
+| Automated tests | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Odoo tests cover models, workflows, security, billing/payment and reporting; consult current execution evidence before claiming suite success |
 
 ### Current module boundary
 
@@ -83,19 +83,20 @@ flowchart TD
     W --> M[ProjectOps root menu]
     M --> MOD[projectops_core]
     MOD --> MAN[Manifest and menu XML]
-    MOD -. future .-> MODELS[Business models]
-    MOD -. future .-> SEC[Security]
-    MOD -. future .-> RPT[QWeb reports]
-    MOD -. future .-> TEST[Automated tests]
+    MOD --> MODELS[Business models]
+    MOD --> SEC[Security]
+    MOD --> VIEWS[Views, actions and menus]
+    MOD --> RPT[QWeb reports]
+    MOD --> TEST[Automated tests]
 ```
 
-The solid connection represents code that exists today. Dashed connections represent planned additions, not implemented functionality.
+The diagram summarizes implemented source components. Database upgrade and end-to-end acceptance status should be recorded separately.
 
 ---
 
 ## Target MVP
 
-The following is the intended product surface. Treat every item as a requirement until its model, view, security, and tests are present.
+The following is the approved product surface. The implementation snapshot above records which parts are present in source.
 
 | Delivery | Financial operations | Management visibility |
 |:--|:--|:--|
@@ -131,7 +132,7 @@ Customer-facing portal access is outside the current scope.
 
 ## Core business rules
 
-These rules are requirements for implementation, not statements of current behavior.
+These are the business rules guiding implementation. Consult the implementation tracker and source for current technical realization and verification status.
 
 | Rule | Required interpretation |
 |:--|:--|
@@ -169,12 +170,17 @@ The module currently contains:
 ```text
 projectops_core/
 ├── __manifest__.py
-├── __init__.py
-└── views/
-    └── menu_views.xml
+├── models/       # Native model extensions and ProjectOps models
+├── security/     # Groups, ACLs and record rules
+├── views/        # Project, delivery, worklog, expense, billing and reporting UI
+├── wizard/       # Worklog and expense review dialogs
+├── report/       # QWeb project summary report
+├── tests/        # Odoo model, workflow, security and reporting tests
+├── upgrades/     # Versioned upgrade scripts
+└── static/       # Assignment date field JavaScript asset
 ```
 
-No custom Python models, security rules, report actions, controllers, wizards, tests, or frontend assets exist yet.
+The addon extends native Odoo partner, project, task, timesheet and expense models and also defines ProjectOps milestone, assignment, approval, invoice and payment models. Billing is ProjectOps operational tracking; it is not an integration with native Odoo Accounting invoices or payments.
 
 ### Intended platform
 
@@ -184,39 +190,46 @@ No custom Python models, security rules, report actions, controllers, wizards, t
 | PostgreSQL | Persistent application database |
 | Python | Custom Odoo models and server-side logic |
 | XML | Menus and native Odoo views |
-| QWeb | Planned printable reports |
-| Odoo ORM | Planned model relationships and database access |
+| QWeb | Printable Project Summary report |
+| Odoo ORM | Model relationships, validation, access enforcement and business logic |
 
-The architecture documents propose reusable native models including `res.partner`, `project.project`, `project.task`, `account.analytic.line`, `hr.expense`, `account.move`, and `account.payment`. The native-versus-custom mapping and required app dependencies have not been finalized.
+The module reuses `res.partner`, `project.project`, `project.task`, `account.analytic.line`, and `hr.expense`. ProjectOps billing uses its own `projectops.invoice` and `projectops.payment` models; it does not provide accounting reconciliation.
 
 ---
 
 ## Repository structure
 
 ```text
-projectOps/
+projectops/
 ├── README.md
-├── .gitignore
+├── CONTRIBUTING.md
 ├── docs/
+│   ├── README.md
+│   ├── implementation-status.md
 │   ├── project-overview-and-requirements.md
 │   ├── project-plan-and-team-governance.md
 │   ├── system-architecture-and-data-design.md
 │   └── workflows-and-business-rules.md
 └── projectops_core/
-    ├── __init__.py
     ├── __manifest__.py
-    └── views/
-        └── menu_views.xml
+    ├── models/
+    ├── security/
+    ├── views/
+    ├── wizard/
+    ├── report/
+    ├── tests/
+    ├── upgrades/
+    └── static/src/js/
 ```
 
-This tree reflects the repository as it exists, not the planned future module layout.
+This compact tree highlights current functional areas; consult `projectops_core/__manifest__.py` and the filesystem for exact files and load order.
 
 ---
 
 ## Getting started
 
 > [!NOTE]
-> A verified installation guide does not exist yet.
+> The source implementation is present. A complete, verified installation and upgrade guide is still needed.
 
 The project targets **Odoo 19 Community** and **PostgreSQL**, but the repository has not yet documented or validated the exact supported Python version, PostgreSQL version, addons path, server configuration, database initialization, or test command.
 
@@ -245,9 +258,9 @@ These are standard Odoo procedure steps, not commands already verified by this r
 
 ## Testing
 
-No automated test suite or repository-defined test command currently exists.
+An Odoo test suite exists under `projectops_core/tests/`. It covers model behavior, workflows, security, billing/payment and reporting. A test suite in source is not evidence that it passed in the current environment; consult current execution records before relying on runtime results.
 
-The implementation will need tests covering, at minimum:
+Coverage includes scenarios such as:
 
 - Server-side role and record authorization
 - Worklog submission, approval, rejection, and correction
@@ -257,10 +270,10 @@ The implementation will need tests covering, at minimum:
 - Historical hourly-rate snapshots
 - Budget utilization and zero or missing budgets
 - Partial payments and outstanding balances
-- Reversals and other finalized financial adjustments
+- Invoice and payment validation, lifecycle, and balance recalculation
 - Project completion independently of invoice settlement
 
-CI and coverage badges should be added only after those systems exist.
+CI and coverage badges should be added when those systems are configured and their results can be verified.
 
 ---
 
@@ -271,7 +284,7 @@ CI and coverage badges should be added only after those systems exist.
 | [Project overview and requirements](docs/project-overview-and-requirements.md) | [System architecture and data design](docs/system-architecture-and-data-design.md) |
 | [Project plan and team governance](docs/project-plan-and-team-governance.md) | [Workflows and business rules](docs/workflows-and-business-rules.md) |
 
-These documents are design materials unless explicitly described otherwise.
+The documentation combines requirements, agreed technical contracts, workflow rules, and implementation status. The source establishes implementation; actual test and Odoo runtime results establish verification.
 
 Future documentation should include:
 
@@ -301,14 +314,14 @@ flowchart LR
 
 | Phase | Priority |
 |:--|:--|
-| Foundation | Confirm Odoo, Python, PostgreSQL, and required app dependencies |
-| Fit-gap | Decide native reuse, inheritance, configuration, and custom models |
-| Security | Finalize roles, groups, record rules, and approval authority |
-| Core | Implement customer, project, task, milestone, and assignment models |
-| Workflows | Implement worklog and expense submission and approval |
-| Financial | Implement approved costs, budgets, invoices, and payments |
-| Visibility | Add dashboards, health indicators, and printable reports |
-| Quality | Add test evidence, setup validation, demo data, and CI |
+| Foundation | Core Odoo 19 addon and dependencies implemented; environment guidance remains |
+| Fit-gap | Native reuse and ProjectOps custom model boundaries implemented |
+| Security | Groups, access rules and workflow guards implemented; continue role-based verification |
+| Core | Customer, project, task, milestone and assignment functionality implemented |
+| Workflows | Worklog/expense submission, approval queues and history implemented |
+| Financial | Recorded costs, budgets, custom invoices/payments and project workspace pages implemented |
+| Visibility | Dashboard, project health, analytical views and QWeb report implemented |
+| Quality | Installation/upgrade acceptance, repeatable role tests, demo data, user guidance and CI remain follow-up work |
 
 ---
 
@@ -346,9 +359,8 @@ No mock or AI-generated product screen should be presented as the implementation
 
 ProjectOps is a Keradion Technology team project. Coordinate shared model, security, workflow, and documentation changes through review rather than working in isolation.
 
-The repository does not yet include:
+The repository includes `CONTRIBUTING.md`. It does not yet include:
 
-- A contribution guide
 - A code of conduct
 - Issue or pull-request templates
 - CI checks
@@ -367,6 +379,6 @@ The module manifest declares **LGPL-3**, but a canonical repository-level `LICEN
 
 **ProjectOps** — *Keradion Technology*
 
-<sub>Requirements and module foundation · Implementation in progress</sub>
+<sub>Core implementation complete in source · Runtime acceptance and handover ongoing</sub>
 
 </div>

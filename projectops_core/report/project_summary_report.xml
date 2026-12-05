@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_project_summary" model="ir.actions.report">
+        <field name="name">Project Summary Report</field>
+        <field name="model">project.project</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">projectops_core.report_project_summary</field>
+        <field name="report_file">projectops_core.report_project_summary</field>
+        <field name="binding_model_id" ref="project.model_project_project"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[(4, ref('projectops_core.group_projectops_project_manager')), (4, ref('projectops_core.group_projectops_finance'))]"/>
+    </record>
+
+    <template id="report_project_summary">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="summary" t-value="summaries.get(o.id, {})"/>
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>
+                            <span t-out="summary.get('project_code')"/> - <span t-out="summary.get('name')"/>
+                        </h2>
+                        <p>
+                            <strong>Customer:</strong> <span t-out="summary.get('customer_name')"/> |
+                            <strong>Owner:</strong> <span t-out="summary.get('owner_name')"/> |
+                            <strong>Status:</strong> <span t-out="summary.get('state')"/>
+                        </p>
+                        <p>
+                            <strong>Start Date:</strong> <span t-out="summary.get('start_date')"/> |
+                            <strong>Planned End Date:</strong> <span t-out="summary.get('end_date') or 'N/A'"/>
+                        </p>
+
+                        <h3>Project Health</h3>
+                        <p>
+                            <strong>Health Indicator:</strong>
+                            <span t-out="(summary.get('project_health') or '').upper()"/>
+                        </p>
+                        <p>
+                            <strong>Triggering Rule(s):</strong>
+                            <span t-out="summary.get('health_reason')"/>
+                        </p>
+
+                        <h3>Delivery Summary</h3>
+                        <table class="table table-sm table-bordered">
+                            <tbody>
+                                <tr>
+                                    <th>Delivery Progress (%)</th>
+                                    <td><span t-out="summary.get('progress')"/>%</td>
+                                    <th>Approved Hours</th>
+                                    <td><span t-out="summary.get('approved_hours')"/></td>
+                                </tr>
+                                <tr>
+                                    <th>Tasks (Completed / Active)</th>
+                                    <td><span t-out="summary.get('completed_task_count')"/> / <span t-out="summary.get('task_count')"/></td>
+                                    <th>Overdue Tasks</th>
+                                    <td><span t-out="summary.get('overdue_task_count')"/></td>
+                                </tr>
+                                <tr>
+                                    <th>Milestones</th>
+                                    <td><span t-out="summary.get('milestone_count')"/></td>
+                                    <th>Overdue Milestones</th>
+                                    <td><span t-out="summary.get('overdue_milestone_count')"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h3>Cost &amp; Budget Summary (<span t-out="summary.get('currency_name')"/>)</h3>
+                        <table class="table table-sm table-bordered">
+                            <tbody>
+                                <tr>
+                                    <th>Contract Value</th>
+                                    <td><span t-out="summary.get('contract_value')"/></td>
+                                    <th>Cost Budget</th>
+                                    <td><span t-out="summary.get('cost_budget')"/></td>
+                                </tr>
+                                <tr>
+                                    <th>Recorded Labour Cost</th>
+                                    <td><span t-out="summary.get('recorded_labour_cost')"/></td>
+                                    <th>Recorded Expense Cost</th>
+                                    <td><span t-out="summary.get('recorded_expense_cost')"/></td>
+                                </tr>
+                                <tr>
+                                    <th>Recorded Project Cost</th>
+                                    <td><span t-out="summary.get('recorded_project_cost')"/></td>
+                                    <th>Remaining Cost Budget</th>
+                                    <td><span t-out="summary.get('remaining_budget')"/></td>
+                                </tr>
+                                <tr>
+                                    <th>Budget Utilization (%)</th>
+                                    <td><span t-out="summary.get('budget_utilization')"/>%</td>
+                                    <th>Estimated Project Contribution</th>
+                                    <td><span t-out="summary.get('estimated_contribution')"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h3>Billing &amp; Payment Summary (<span t-out="summary.get('currency_name')"/>)</h3>
+                        <table class="table table-sm table-bordered">
+                            <tbody>
+                                <tr>
+                                    <th>Total Billed Amount</th>
+                                    <td><span t-out="summary.get('total_billed_amount')"/></td>
+                                    <th>Total Paid Amount</th>
+                                    <td><span t-out="summary.get('total_paid_amount')"/></td>
+                                </tr>
+                                <tr>
+                                    <th>Outstanding Billing Balance</th>
+                                    <td><span t-out="summary.get('outstanding_billing_balance')"/></td>
+                                    <th>Overdue Invoices</th>
+                                    <td><span t-out="summary.get('overdue_invoice_count')"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="projectops_customer_view_list" model="ir.ui.view">
+        <field name="name">res.partner.list.projectops.customer</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <list string="ProjectOps Customers">
+                <field name="name" string="Customer Name"/>
+                <field name="email" string="Email" optional="show"/>
+                <field name="phone" string="Phone" optional="show"/>
+                <field name="city" string="City" optional="show"/>
+                <field name="projectops_project_count" string="Projects Count"/>
+                <field name="active" string="Active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="projectops_customer_view_search" model="ir.ui.view">
+        <field name="name">res.partner.search.projectops.customer</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <search string="Search ProjectOps Customers">
+                <field name="name" string="Customer Name" filter_domain="[('name', 'ilike', self)]"/>
+                <field name="email" filter_domain="[('email', 'ilike', self)]"/>
+                <field name="phone" filter_domain="[('phone', 'ilike', self)]"/>
+                <field name="city" filter_domain="[('city', 'ilike', self)]"/>
+                <separator/>
+                <filter string="Active Customers" name="projectops_active_customers" domain="[('active', '=', True)]"/>
+                <filter string="Archived Customers" name="inactive" domain="[('active', '=', False)]"/>
+                <separator/>
+                <filter string="With ProjectOps Projects" name="projectops_with_projects" domain="[('projectops_project_ids', '!=', False)]"/>
+                <filter string="Without ProjectOps Projects" name="projectops_without_projects" domain="[('projectops_project_ids', '=', False)]"/>
+                <group> 
+                 
+                    <filter string="City"
+                            name="projectops_group_city"
+                            context="{'group_by': 'city'}"/>
+                    <filter string="Country"
+                            name="projectops_group_country"
+                            context="{'group_by': 'country_id'}"/>
+                    <filter string="Company / Individual"
+                            name="projectops_group_company_type"
+                            context="{'group_by': 'company_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_projectops_customers" model="ir.actions.act_window">
+        <field name="name">Customers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="projectops_customer_view_list"/>
+        <field name="search_view_id" ref="projectops_customer_view_search"/>
+        <field name="domain">[('is_projectops_customer', '=', True)]</field>
+        <field name="context">{'default_is_projectops_customer': True}</field>
+        <field name="target">current</field>
+    </record>
+</odoo>

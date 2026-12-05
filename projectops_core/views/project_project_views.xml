@@ -1,0 +1,467 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="projectops_project_view_list" model="ir.ui.view">
+        <field name="name">project.project.list.projectops</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.view_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='is_favorite']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+            <xpath expr="//list/field[@name='name']" position="before">
+                <field name="project_code" string="Project Code"/>
+            </xpath>
+            <xpath expr="//list/field[@name='partner_id']" position="attributes">
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//list/field[@name='partner_id']" position="after">
+                <xpath expr="//list/field[@name='user_id']" position="move"/>
+            </xpath>
+            <xpath expr="//list/field[@name='company_id'][@groups='base.group_multi_company']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+            <xpath expr="//list/field[@name='date_start']" position="attributes">
+                <attribute name="string">Start Date</attribute>
+                <attribute name="widget"/>
+                <attribute name="options"/>
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//list/field[@name='date']" position="attributes">
+                <attribute name="column_invisible"/>
+                <attribute name="string">End Date</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//list/field[@name='user_id']" position="attributes">
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//list/field[@name='last_update_status']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+            <xpath expr="//list/field[@name='tag_ids']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+            <xpath expr="//list/field[@name='milestone_progress']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+            <xpath expr="//list/field[@name='next_milestone_id']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+            <xpath expr="//list/button[@name='action_view_tasks']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+            <xpath expr="//list/field[@name='stage_id']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+            <xpath expr="//list/field[@name='date']" position="after">
+                <field name="state" string="Status"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="projectops_project_view_search" model="ir.ui.view">
+        <field name="name">project.project.search.projectops</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.view_project_project_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search/field[@name='name']" position="after">
+                <field name="project_code" string="Project Code"/>
+            </xpath>
+            <xpath expr="//search/filter[@name='own_projects']" position="after">
+                <filter string="In Progress" name="projectops_in_progress" domain="[('state', '=', 'in_progress')]"/>
+                <filter string="Recently Started" name="projectops_recently_started" domain="[('state', '=', 'in_progress'), ('date_start', '&gt;=', (context_today() - relativedelta(days=30)).strftime('%Y-%m-%d')), ('date_start', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Ending Soon" name="projectops_ending_soon" domain="[('state', '=', 'in_progress'), ('date', '&gt;=', context_today().strftime('%Y-%m-%d')), ('date', '&lt;=', (context_today() + relativedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+            </xpath>
+            <xpath expr="//search/group/filter[@name='Manager']" position="after">
+                <filter string="Customer" name="projectops_group_customer" context="{'group_by': 'partner_id'}"/>
+                <filter string="Status" name="projectops_group_status" context="{'group_by': 'state'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="projectops_milestone_view_list" model="ir.ui.view">
+        <field name="name">projectops.milestone.list.workspace</field>
+        <field name="model">projectops.milestone</field>
+        <field name="arch" type="xml">
+            <list string="Milestones" default_order="sequence asc">
+                <field name="project_id" string="Project"/>
+                <field name="sequence" string="Sequence" optional="hide"/>
+                <field name="title" string="Milestone"/>
+                <field name="due_date" string="Due Date"/>
+                <field name="status" widget="badge"/>
+                <field name="task_count" string="Task Count" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_projectops_milestones" model="ir.actions.act_window">
+        <field name="name">Milestones</field>
+        <field name="res_model">projectops.milestone</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="projectops_milestone_view_list"/>
+        <field name="target">current</field>
+    </record>
+
+    <record id="projectops_milestone_view_form" model="ir.ui.view">
+        <field name="name">projectops.milestone.form.workspace</field>
+        <field name="model">projectops.milestone</field>
+        <field name="arch" type="xml">
+            <form string="Milestone">
+                <header>
+                    <button name="action_start" string="Start" type="object"
+                            class="oe_highlight"
+                            groups="projectops_core.group_projectops_project_manager"
+                            invisible="status != 'planned'"/>
+                    <button name="action_complete" string="Complete" type="object"
+                            class="oe_highlight"
+                            groups="projectops_core.group_projectops_project_manager"
+                            invisible="status not in ('planned', 'in_progress')"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            groups="projectops_core.group_projectops_project_manager"
+                            invisible="status in ('completed', 'cancelled')"/>
+                    <button name="action_reopen" string="Reopen" type="object"
+                            groups="projectops_core.group_projectops_project_manager"
+                            invisible="status not in ('completed', 'cancelled')"/>
+                    <field name="status" widget="statusbar"
+                           statusbar_visible="planned,in_progress,completed,cancelled"
+                           readonly="1"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="project_id" invisible="1" readonly="1"/>
+                        <field name="title"/>
+                        <field name="sequence"/>
+                        <field name="due_date" options="{'min_date': 'today'}"/>
+                    </group>
+                    <group>
+                        <field name="description" placeholder="Milestone deliverables..."/>
+                    </group>
+                    <group string="Related Tasks" col="1">
+                        <field name="task_ids" mode="list,form" nolabel="1"
+                               context="{'default_project_id': project_id, 'default_projectops_milestone_id': id, 'list_view_ref': 'projectops_core.projectops_task_view_list', 'form_view_ref': 'projectops_core.projectops_task_view_form'}"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="projectops_task_view_list" model="ir.ui.view">
+        <field name="name">project.task.list.projectops.workspace</field>
+        <field name="model">project.task</field>
+        <field name="arch" type="xml">
+            <list string="Tasks">
+                <field name="project_id" string="Project"/>
+                <field name="title" string="Task"/>
+                <field name="projectops_milestone_id" string="Milestone"/>
+                <field name="assignee_user_id" string="Assignee"/>
+                <field name="deadline" string="Deadline"/>
+                <field name="status" widget="badge"/>
+                <field name="progress" string="Progress (%)"
+                    widget="progressbar" readonly="1"/>
+                <field name="is_overdue" string="Overdue" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_projectops_tasks" model="ir.actions.act_window">
+        <field name="name">Tasks</field>
+        <field name="res_model">project.task</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="projectops_task_view_list"/>
+        <field name="target">current</field>
+    </record>
+
+    <record id="projectops_task_view_form" model="ir.ui.view">
+        <field name="name">project.task.form.projectops.workspace</field>
+        <field name="model">project.task</field>
+        <field name="arch" type="xml">
+            <form string="Task">
+                <header>
+                    <button name="action_start" string="Start" type="object"
+                            class="oe_highlight"
+                            groups="projectops_core.group_projectops_team_member,!projectops_core.group_projectops_finance,!projectops_core.group_projectops_project_manager"
+                            invisible="status != 'todo'"/>
+                    <button name="action_start" string="Start" type="object"
+                            class="oe_highlight"
+                            groups="projectops_core.group_projectops_project_manager"
+                            invisible="status != 'todo'"/>
+                    <button name="action_mark_done" string="Mark Done" type="object"
+                            class="oe_highlight"
+                            groups="projectops_core.group_projectops_team_member,!projectops_core.group_projectops_finance,!projectops_core.group_projectops_project_manager"
+                            invisible="status not in ('todo', 'in_progress')"/>
+                    <button name="action_mark_done" string="Mark Done" type="object"
+                            class="oe_highlight"
+                            groups="projectops_core.group_projectops_project_manager"
+                            invisible="status not in ('todo', 'in_progress')"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            groups="projectops_core.group_projectops_project_manager"
+                            invisible="status in ('done', 'cancelled')"/>
+                    <button name="action_reopen" string="Reopen" type="object"
+                            groups="projectops_core.group_projectops_project_manager"
+                            invisible="status not in ('done', 'cancelled')"/>
+                    <field name="status" widget="statusbar"
+                           statusbar_visible="todo,in_progress,done,cancelled"
+                           readonly="1"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="project_id" invisible="1" readonly="1"/>
+                        <field name="title" groups="projectops_core.group_projectops_project_manager"/>
+                        <field name="title" groups="!projectops_core.group_projectops_project_manager" readonly="1"/>
+                        <field name="projectops_milestone_id" groups="projectops_core.group_projectops_project_manager"/>
+                        <field name="projectops_milestone_id" groups="!projectops_core.group_projectops_project_manager" readonly="1"/>
+                        <field name="assignee_user_id" groups="projectops_core.group_projectops_project_manager"/>
+                        <field name="assignee_user_id" groups="!projectops_core.group_projectops_project_manager" readonly="1"/>
+                        <field name="deadline"
+                               groups="projectops_core.group_projectops_project_manager"
+                               options="{'min_date': 'today'}"/>
+                        <field name="deadline" groups="!projectops_core.group_projectops_project_manager" readonly="1"/>
+                        <field name="progress" string="Progress (%)"/>
+                        <field name="is_overdue" readonly="1"/>
+                    </group>
+                    <group>
+                        <field name="description" placeholder="Task description..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="projectops_assignment_view_list" model="ir.ui.view">
+        <field name="name">projectops.assignment.list.workspace</field>
+        <field name="model">projectops.assignment</field>
+        <field name="arch" type="xml">
+            <list string="Team Assignments">
+                <field name="project_id" string="Project"/>
+                <field name="user_id" string="Team Member"/>
+                <field name="project_role" string="Project Role"/>
+                <field name="start_date" string="Start Date"/>
+                <field name="end_date" string="End Date"/>
+                <field name="active" string="Active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_projectops_team_assignments" model="ir.actions.act_window">
+        <field name="name">Team Assignments</field>
+        <field name="res_model">projectops.assignment</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="projectops_assignment_view_list"/>
+        <field name="context">{'active_test': False}</field>
+        <field name="target">current</field>
+    </record>
+
+    <record id="projectops_assignment_view_form" model="ir.ui.view">
+        <field name="name">projectops.assignment.form.workspace</field>
+        <field name="model">projectops.assignment</field>
+        <field name="arch" type="xml">
+            <form string="Project Assignment">
+                <sheet>
+                    <group>
+                        <field name="project_id"
+                               invisible="context.get('default_project_id')"
+                               readonly="context.get('default_project_id')"/>
+                        <field name="excluded_user_ids" invisible="1"/>
+                        <field name="user_id" domain="[('id', 'not in', excluded_user_ids)]"/>
+                        <field name="project_role"/>
+                        <field name="start_date" options="{'min_date': 'today'}"/>
+                        <field name="end_date"
+                               widget="projectops_dynamic_min_date"
+                               options="{'min_date': 'today', 'min_date_field': 'start_date'}"/>
+                        <field name="active"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="projectops_project_view_form" model="ir.ui.view">
+        <field name="name">project.project.form.projectops</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/header" position="inside">
+                <button name="action_activate"
+                        string="Activate Project"
+                        type="object"
+                        class="oe_highlight"
+                        groups="projectops_core.group_projectops_project_manager"
+                        invisible="state != 'draft'"/>
+                <field name="state"
+                       string="Project Status"
+                       widget="statusbar"
+                       statusbar_visible="draft,in_progress,completed"
+                       readonly="1"/>
+            </xpath>
+            <xpath expr="//sheet/div[@class='oe_title']/h1" position="after">
+                <div class="o_row">
+                    <span class="me-2">Project Code</span>
+                    <field name="project_code" readonly="1" nolabel="1"/>
+                </div>
+            </xpath>
+            <xpath expr="//sheet/group[not(ancestor::group)]" position="replace">
+                <group col="2">
+                    <group string="Project Information">
+                        <field name="name" string="Project Name"/>
+                        <field name="customer_id"
+                                string="Customer"
+                                context="{'res_partner_search_mode': 'customer'}"/>
+                        <field name="partner_id" invisible="1"/>
+                        <field name="owner_user_id" string="Project Manager"/>
+                    </group>
+                    <group string="Schedule">
+                        <field name="start_date" string="Start Date" options="{'min_date': 'today'}"/>
+                        <field name="end_date"
+                               string="Planned End Date"
+                               widget="projectops_dynamic_min_date"
+                               options="{'min_date': 'today', 'min_date_field': 'start_date'}"/>
+                        <field name="date" invisible="1"/>
+                    </group>
+                </group>
+                <group string="Financial Planning">
+                    <field name="currency_id" string="Currency"/>
+                    <field name="contract_value" string="Contract Value"/>
+                    <field name="cost_budget" string="Cost Budget"/>
+                </group>
+            </xpath>
+            <xpath expr="//form/sheet/notebook/page[@name='description']" position="before">
+                <page name="projectops_overview" string="Overview">
+                    <group col="2">
+                        <group string="Project Status">
+                            <field name="state" string="Status" widget="badge" readonly="1"/>
+                            <field name="progress" string="Progress" widget="progressbar" readonly="1"/>
+                        </group>
+                        <group string="Delivery Indicators">
+                            <field name="overdue_task_count" string="Overdue Tasks" readonly="1"/>
+                            <field name="has_overdue_tasks" string="Has Overdue Tasks" readonly="1"/>
+                            <field name="projectops_milestone_count" string="Milestones" readonly="1"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+            <xpath expr="//form/sheet/notebook/page[@name='projectops_overview']" position="after">
+                <page name="projectops_milestones_tasks" string="Milestones &amp; Tasks">
+                    <group string="Milestones" col="1">
+                        <field name="projectops_milestone_ids" mode="list,form" nolabel="1"
+                               context="{'default_project_id': id, 'list_view_ref': 'projectops_core.projectops_milestone_view_list', 'form_view_ref': 'projectops_core.projectops_milestone_view_form'}"/>
+                    </group>
+                    <group string="Tasks" col="1">
+                        <field name="tasks" mode="list,form" nolabel="1"
+                               context="{'default_project_id': id, 'list_view_ref': 'projectops_core.projectops_task_view_list', 'form_view_ref': 'projectops_core.projectops_task_view_form'}"/>
+                    </group>
+                </page>
+            </xpath>
+            <xpath expr="//form/sheet/notebook/page[@name='projectops_milestones_tasks']" position="after">
+                <page name="projectops_team" string="Team">
+                    <group string="Team Members" col="1">
+                        <field name="assignment_ids" mode="list,form" nolabel="1"
+                               context="{'active_test': False, 'default_project_id': id, 'list_view_ref': 'projectops_core.projectops_assignment_view_list', 'form_view_ref': 'projectops_core.projectops_assignment_view_form'}"/>
+                    </group>
+                </page>
+            </xpath>
+            <xpath expr="//form/sheet/notebook/page[@name='projectops_team']" position="after">
+                <page name="projectops_worklogs" string="Worklogs">
+                    <group string="Worklogs" col="1">
+                        <field name="worklog_ids" mode="list,form" nolabel="1"
+                               context="{'default_project_id': id, 'projectops_project_readonly': True, 'list_view_ref': 'projectops_core.worklog_view_list', 'form_view_ref': 'projectops_core.worklog_view_form'}"/>
+                    </group>
+                </page>
+            </xpath>
+            <xpath expr="//form/sheet/notebook/page[@name='projectops_worklogs']" position="after">
+                <page name="projectops_expenses" string="Expenses">
+                    <group string="Expenses" col="1">
+                        <field name="expense_ids" mode="list,form" nolabel="1"
+                            context="{'default_project_id': id, 'list_view_ref': 'projectops_core.expense_view_list', 'form_view_ref': 'projectops_core.expense_view_form'}"/>
+                    </group>
+                </page>
+           </xpath>
+            <xpath expr="//form/sheet/notebook/page[@name='projectops_expenses']" position="after">
+                <page name="projectops_billing"
+                      string="Billing"
+                      groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_finance">
+                    <group string="Billing Summary" col="2">
+                        <group>
+                            <field name="invoice_count" string="Invoice Count" readonly="1"/>
+                            <field name="total_billed_amount" string="Total Billed" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}" readonly="1"/>
+                            <field name="total_paid_amount" string="Total Paid" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="outstanding_billing_balance" string="Outstanding Balance"
+                                   widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                            <field name="overdue_invoice_count" string="Overdue Invoices" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Project Invoices" col="1">
+                        <field name="invoice_ids" mode="list,form" nolabel="1"
+                               context="{'default_project_id': id, 'list_view_ref': 'projectops_core.projectops_invoice_view_list', 'form_view_ref': 'projectops_core.projectops_invoice_view_form'}"/>
+                    </group>
+                </page>
+            </xpath>
+            <xpath expr="//form/sheet/notebook/page[@name='projectops_billing']" position="after">
+                <page name="projectops_financial_summary"
+                      string="Financial Summary"
+                      groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_finance">
+                    <group col="2">
+                        <group string="Recorded Costs">
+                            <field name="recorded_labour_cost"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                            <field name="recorded_expense_cost"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                            <field name="recorded_project_cost"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                        </group>
+                        <group string="Budget Position">
+                            <field name="cost_budget"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                            <field name="remaining_budget"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                            <div class="o_row">
+                                <field name="budget_utilization"
+                                       string="Budget Utilization"
+                                       readonly="1"
+                                       class="oe_inline"/>
+                                <span>%</span>
+                            </div>
+                            <field name="is_over_budget"
+                                   string="Over Cost Budget"
+                                   readonly="1"/>
+                        </group>
+                        <group string="Estimated Contribution">
+                            <field name="contract_value"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                            <field name="estimated_contribution"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_projectops_projects" model="ir.actions.act_window">
+        <field name="name">Projects</field>
+        <field name="res_model">project.project</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="projectops_project_view_list"/>
+        <field name="search_view_id" ref="projectops_project_view_search"/>
+        <field name="domain">[('is_template', '=', False)]</field>
+        <field name="context">{'display_milestone_deadline': True}</field>
+        <field name="target">current</field>
+    </record>
+</odoo>

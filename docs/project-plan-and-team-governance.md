@@ -132,6 +132,33 @@ The ten phases below provide the recommended lifecycle. Activities may overlap w
 
 Security, validation, and testing must be developed alongside features, not postponed. Independent work can proceed in parallel after shared models and interfaces are agreed.
 
+## 4. Current UX and Reporting Roadmap
+
+The planned UX scope through Billing/Payments and Dashboard/Reporting is implemented in the module source. The remaining focus is integrated installation/upgrade verification, role-based acceptance, and handover. Source implementation should not be reported as runtime acceptance unless the corresponding checks have actually been run.
+
+### Completed: Project Cost & Budget Summary
+
+The existing `projectops_core.projectops_project_view_form` now has a Financial Summary page after Expenses and before the native Description page. It displays `recorded_labour_cost`, `recorded_expense_cost`, `recorded_project_cost`, `cost_budget`, `remaining_budget`, `budget_utilization`, `is_over_budget`, `contract_value`, and `estimated_contribution`. Monetary widgets use `currency_id`; utilization displays the backend’s 0–100 value with a literal percent sign rather than a percentage widget that would multiply it. The page is group-restricted to Project Manager and Finance; Operations Managers inherit both groups. Source implementation is committed, but an Odoo module upgrade and runtime role checks remain unverified.
+
+### Completed: Billing and Payment UI
+
+Dedicated list, search, and form views and actions exist for `projectops.invoice` and `projectops.payment`. The existing Billing and Payments menu entries are connected under Financial Management. Invoice forms show related payment history, while the Project workspace Billing tab shows project invoices and existing billed, paid, outstanding, and overdue totals. Payment registration and correction use the ordinary Payment form. These are ProjectOps operational records, not native Odoo Accounting documents or reconciliation.
+
+### Completed: Dashboard, Project Health, and Reports
+
+Reporting views provide a portfolio Dashboard and Project Reports entry points using project health, delivery, cost, budget, and billing information. Graph and pivot analyses reuse existing stored/model values. The QWeb Project Summary PDF provides project identity, health explanation, delivery, cost/budget, and billing/payment summaries. Access restrictions on financial measures must be preserved in any future reporting changes.
+
+### Next: Integrated acceptance and handover
+
+1. Perform a clean install/module upgrade in the intended Odoo 19 environment and record the exact command and result.
+2. Run the full automated suite and capture pass/fail/skip counts.
+3. Verify Team Member, Project Manager, Finance Officer, and Operations Manager visibility and actions across projects, approvals, invoices, payments, Dashboard, and reports.
+4. Exercise the end-to-end path: project setup, delivery, worklog/expense submission and review, recorded costs, invoice issue, partial/full payment, project Billing/Financial Summary, Dashboard, and PDF report.
+5. Prepare reproducible environment setup, user guidance, demo data, acceptance evidence, and handover materials.
+6. Decide whether the unconnected Financial Summary menu should have a distinct portfolio-level purpose; the project-level Financial Summary tab is already implemented.
+
+**Acceptance checks:** Keep static checks, module upgrade results, automated tests, and manual role-based runtime checks separately documented. Do not infer runtime success from source presence or test files.
+
 ## 5. Team Structure and Responsibilities
 
 | Member | Primary role | Main responsibility |

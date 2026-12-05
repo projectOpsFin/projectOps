@@ -1,5 +1,9 @@
 # ProjectOps --- Project Overview and Requirements
 
+> **Implementation note:** This document records product requirements; it does not assert that every capability or screen is complete. For the current source-based implementation and the next delivery step, see [implementation-status.md](implementation-status.md) and [project-plan-and-team-governance.md](project-plan-and-team-governance.md).
+
+The current implementation has progressed through the Project workspace, Worklog and Expense approval management, Recorded Costs and Budget Summary, Billing and Payment interfaces, and Dashboard/Reporting. These features are present in addon source; their presence does not certify an integrated database upgrade or end-to-end acceptance. This requirements document remains the product baseline, while [implementation-status.md](implementation-status.md) tracks current implementation and verification separately.
+
 ## 1. Project Overview
 
 ### 1.1 Project Background
