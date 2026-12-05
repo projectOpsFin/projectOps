@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="projectops_core.ProjectopsHome">
+        <div class="o_projectops_home h-100 overflow-auto">
+            <t t-if="state.loading">
+                <div class="d-flex justify-content-center align-items-center p-5">
+                    <span class="fa fa-spinner fa-spin fa-2x text-primary"/>
+                </div>
+            </t>
+            <t t-elif="state.role === 'owner'">
+                <OwnerDashboard/>
+            </t>
+            <t t-elif="state.role === 'pm'">
+                <PmDashboard/>
+            </t>
+            <t t-else="">
+                <div class="container py-5">
+                    <div class="card shadow-sm border-0 p-4 text-center mx-auto" style="max-width: 520px;">
+                        <h4 class="mb-2">ProjectOps Home</h4>
+                        <p class="text-muted mb-3">
+                            The dedicated landing page for your role is not configured yet.
+                        </p>
+                        <div>
+                            <button type="button" class="btn btn-primary" t-on-click="openProjects">
+                                Open Projects
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

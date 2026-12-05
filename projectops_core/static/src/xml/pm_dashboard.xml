@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="projectops_core.PmDashboard">
+        <div class="o_projectops_pm_dashboard">
+            <t t-if="state.loading">
+                <div class="d-flex justify-content-center align-items-center py-5">
+                    <span class="fa fa-spinner fa-spin fa-2x text-primary"/>
+                </div>
+            </t>
+            <t t-elif="state.error">
+                <div class="alert alert-danger m-4" role="alert">
+                    <t t-esc="state.error"/>
+                </div>
+            </t>
+            <t t-elif="state.data">
+                <!-- Header -->
+                <div class="pm_header">
+                    <div>
+                        <div class="pm_breadcrumb">
+                            <span class="text-primary fw-semibold">Project Management</span>
+                            <span class="text-muted mx-1">/</span>
+                            <span class="text-muted">Overview</span>
+                        </div>
+                        <h1 class="pm_title">Project Manager Dashboard</h1>
+                        <div class="pm_date_row">
+                            <span class="fa fa-calendar-o me-2" aria-hidden="true"/>
+                            <t t-esc="state.data.today_label"/>
+                        </div>
+                        <p class="pm_greeting">
+                            <t t-esc="greetingPrefix"/>, <t t-esc="state.data.user_name"/> &#8212; here's your delivery overview.
+                        </p>
+                    </div>
+                    <div class="pm_header_actions">
+                        <button type="button" class="btn btn-primary pm_btn_primary" t-on-click="newProject">
+                            <span class="fa fa-plus me-2" aria-hidden="true"/>New Project
+                        </button>
+                        <button type="button" class="btn btn-light pm_btn_secondary" t-on-click="newTask">
+                            <span class="fa fa-check-circle-o me-2" aria-hidden="true"/>Create Task
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 KPI Cards -->
+                <div class="pm_kpi_grid">
+                    <div class="pm_kpi_card">
+                        <div class="pm_kpi_icon is-indigo">
+                            <span class="fa fa-briefcase" aria-hidden="true"/>
+                        </div>
+                        <div>
+                            <div class="pm_kpi_label">Active Projects</div>
+                            <div class="pm_kpi_value" t-esc="state.data.active_projects_count"/>
+                        </div>
+                    </div>
+
+                    <div class="pm_kpi_card">
+                        <div class="pm_kpi_icon is-blue">
+                            <span class="fa fa-check-square" aria-hidden="true"/>
+                        </div>
+                        <div>
+                            <div class="pm_kpi_label">Tasks In Progress</div>
+                            <div class="pm_kpi_value" t-esc="state.data.tasks_in_progress_count"/>
+                        </div>
+                    </div>
+
+                    <div class="pm_kpi_card">
+                        <div class="pm_kpi_icon is-red">
+                            <span class="fa fa-exclamation-triangle" aria-hidden="true"/>
+                        </div>
+                        <div>
+                            <div class="pm_kpi_label">Overdue Tasks</div>
+                            <div class="pm_kpi_value" t-esc="state.data.overdue_tasks_count"/>
+                        </div>
+                    </div>
+
+                    <div class="pm_kpi_card">
+                        <div class="pm_kpi_icon is-green">
+                            <span class="fa fa-clock-o" aria-hidden="true"/>
+                        </div>
+                        <div>
+                            <div class="pm_kpi_label">Pending Reviews</div>
+                            <div class="pm_kpi_value" t-esc="state.data.pending_reviews_count"/>
+                            <div class="pm_kpi_sub">
+                                <t t-esc="state.data.pending_worklogs_count"/> worklogs &#183;
+                                <t t-esc="state.data.pending_expenses_count"/> expenses
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Middle Row: My Projects + Workload & Milestones -->
+                <div class="pm_mid_grid">
+                    <!-- My Projects -->
+                    <div class="pm_card">
+                        <div class="pm_card_header">
+                            <div class="pm_card_title_wrap">
+                                <span class="pm_card_icon fa fa-briefcase" aria-hidden="true"/>
+                                <h2 class="pm_card_title">My Projects</h2>
+                            </div>
+                            <div class="pm_toolbar">
+                                <div class="pm_search_wrap">
+                                    <span class="fa fa-search pm_search_icon" aria-hidden="true"/>
+                                    <input
+                                        type="text"
+                                        class="pm_search_input"
+                                        placeholder="Search projects..."
+                                        t-att-value="state.searchQuery"
+                                        t-on-input="onSearchInput"
+                                    />
+                                </div>
+                                <button type="button" class="pm_tool_btn" t-on-click="cycleFilter">
+                                    <span class="fa fa-filter me-1" aria-hidden="true"/>
+                                    <t t-esc="filterLabel"/>
+                                </button>
+                                <button type="button" class="pm_tool_btn" t-on-click="cycleSort">
+                                    <span class="fa fa-sort me-1" aria-hidden="true"/>
+                                    <t t-esc="sortLabel"/>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle pm_table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Project</th>
+                                        <th>Customer</th>
+                                        <th>Progress</th>
+                                        <th>Deadline</th>
+                                        <th>Health</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="!filteredProjects.length">
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted py-4">
+                                                No owned or managed projects match your filter.
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <t t-foreach="filteredProjects" t-as="proj" t-key="proj.project_id">
+                                        <tr class="pm_clickable_row" t-on-click="() => this.openProject(proj.project_id)">
+                                            <td>
+                                                <span class="text-muted me-2" t-esc="proj.project_code"/>
+                                                <strong t-esc="proj.name"/>
+                                            </td>
+                                            <td t-esc="proj.customer_name or '-'"/>
+                                            <td>
+                                                <div class="pm_progress_wrap">
+                                                    <div class="progress pm_progress_bar">
+                                                        <div
+                                                            class="progress-bar pm_progress_fill"
+                                                            role="progressbar"
+                                                            t-attf-style="width: {{proj.progressInt}}%;"
+                                                        />
+                                                    </div>
+                                                    <span class="pm_progress_pct"><t t-esc="proj.progressInt"/>%</span>
+                                                </div>
+                                            </td>
+                                            <td t-esc="proj.deadlineLabel"/>
+                                            <td>
+                                                <span t-attf-class="pm_health_pill {{proj.healthPillClass}}">
+                                                    <span class="pm_pill_dot"/>
+                                                    <t t-esc="proj.healthLabel"/>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Workload & Milestones -->
+                    <div class="pm_card">
+                        <div class="pm_card_header mb-2">
+                            <div class="pm_card_title_wrap">
+                                <span class="pm_card_icon fa fa-bar-chart" aria-hidden="true"/>
+                                <h2 class="pm_card_title">Workload &amp; Milestones</h2>
+                            </div>
+                        </div>
+
+                        <div class="pm_sub_heading">Weekly Workload</div>
+                        <div class="pm_workload_chart">
+                            <div class="pm_y_axis">
+                                <t t-foreach="workloadYAxis" t-as="tick" t-key="tick_index">
+                                    <span t-esc="tick"/>
+                                </t>
+                            </div>
+                            <div class="pm_bars_area">
+                                <t t-foreach="workloadBars" t-as="bar" t-key="bar.day">
+                                    <div class="pm_bar_col" t-attf-title="{{bar.day}}: {{bar.hours}}h">
+                                        <div class="pm_bar_track">
+                                            <div class="pm_bar_fill" t-att-style="bar.heightStyle"/>
+                                        </div>
+                                        <span class="pm_bar_day" t-esc="bar.day"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <div class="pm_milestones_header">
+                            <span class="pm_sub_heading mb-0">Upcoming Milestones</span>
+                            <button type="button" class="pm_link_btn" t-on-click="openAllMilestones">
+                                View All &#8594;
+                            </button>
+                        </div>
+
+                        <div class="pm_milestone_list">
+                            <t t-if="!state.data.upcoming_milestones.length">
+                                <div class="text-muted small py-2">No upcoming milestones.</div>
+                            </t>
+                            <t t-foreach="state.data.upcoming_milestones" t-as="ms" t-key="ms.id">
+                                <div class="pm_milestone_row" t-on-click="() => this.openMilestone(ms.id)">
+                                    <span class="pm_ms_name">
+                                        <span class="pm_ms_dot"/>
+                                        <t t-esc="ms.title"/>
+                                    </span>
+                                    <span class="pm_ms_date" t-esc="ms.due_label"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Tasks Requiring Attention + Pending Approvals -->
+                <div class="pm_bottom_grid">
+                    <!-- Tasks Requiring Attention -->
+                    <div class="pm_card">
+                        <div class="pm_card_header">
+                            <div class="pm_card_title_wrap">
+                                <span class="pm_card_icon fa fa-check-circle" aria-hidden="true"/>
+                                <h2 class="pm_card_title">Tasks Requiring Attention</h2>
+                            </div>
+                            <button type="button" class="pm_link_btn" t-on-click="openAttentionTasks">
+                                View All &#8594;
+                            </button>
+                        </div>
+
+                        <div class="pm_task_list">
+                            <t t-if="!state.data.attention_tasks.length">
+                                <div class="text-muted small py-3 text-center">
+                                    No overdue or urgent tasks on your projects.
+                                </div>
+                            </t>
+                            <t t-foreach="state.data.attention_tasks" t-as="task" t-key="task.task_id">
+                                <div class="pm_task_row" t-on-click="() => this.openTask(task.task_id)">
+                                    <div class="pm_task_title_wrap">
+                                        <span
+                                            t-attf-class="fa {{task.due_tone === 'danger' ? 'fa-exclamation-circle text-danger' : (task.due_tone === 'warning' ? 'fa-clock-o text-warning' : 'fa-clock-o text-primary')}}"
+                                            aria-hidden="true"
+                                        />
+                                        <span class="pm_task_name" t-esc="task.name"/>
+                                    </div>
+                                    <span class="pm_task_assignee">
+                                        <span class="fa fa-user-o me-1" aria-hidden="true"/>
+                                        <t t-esc="task.assignee_name"/>
+                                    </span>
+                                    <span t-attf-class="pm_due_badge is-{{task.due_tone}}" t-esc="task.due_label"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <!-- Pending Approvals -->
+                    <div class="pm_card">
+                        <div class="pm_card_header mb-2">
+                            <div class="pm_card_title_wrap">
+                                <span class="pm_card_icon fa fa-shield" aria-hidden="true"/>
+                                <h2 class="pm_card_title">Pending Approvals</h2>
+                            </div>
+                        </div>
+
+                        <div class="pm_approval_tabs">
+                            <button
+                                type="button"
+                                t-attf-class="pm_tab_btn {{state.approvalTab === 'worklogs' ? 'is-active' : ''}}"
+                                t-on-click="() => this.setApprovalTab('worklogs')"
+                            >
+                                Worklogs (<t t-esc="state.data.pending_worklogs_count"/>)
+                            </button>
+                            <button
+                                type="button"
+                                t-attf-class="pm_tab_btn {{state.approvalTab === 'expenses' ? 'is-active' : ''}}"
+                                t-on-click="() => this.setApprovalTab('expenses')"
+                            >
+                                Expenses (<t t-esc="state.data.pending_expenses_count"/>)
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle pm_table mb-2">
+                                <thead>
+                                    <tr>
+                                        <th>Submitter</th>
+                                        <th>Project</th>
+                                        <th>Submission Date</th>
+                                        <th class="text-end"/>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="!activeApprovals.length">
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-3">
+                                                No pending <t t-esc="state.approvalTab"/> to review.
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <t t-foreach="activeApprovals" t-as="item" t-key="item.id">
+                                        <tr>
+                                            <td t-esc="item.submitter_name"/>
+                                            <td t-esc="item.project_name"/>
+                                            <td t-esc="item.date_label"/>
+                                            <td class="text-end">
+                                                <button
+                                                    type="button"
+                                                    class="pm_review_btn"
+                                                    t-on-click="() => this.reviewApproval(item.id)"
+                                                >
+                                                    Review
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="pm_approval_note">
+                            <span class="fa fa-info-circle me-1" aria-hidden="true"/>
+                            Reviews are limited to projects you own or actively manage.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Legend -->
+                <div class="pm_footer_legend">
+                    <strong>Project Health:</strong>
+                    <span class="pm_legend_item"><span class="pm_dot is-green"/> On Track</span>
+                    <span class="pm_legend_item"><span class="pm_dot is-amber"/> At Risk</span>
+                    <span class="pm_legend_item"><span class="pm_dot is-red"/> Critical</span>
+                    <span class="pm_legend_sep">|</span>
+                    <span class="text-muted">Health indicators are advisory warnings only.</span>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="projectops_core.OwnerDashboard">
+        <div class="o_projectops_owner_dashboard">
+            <t t-if="state.loading">
+                <div class="d-flex justify-content-center align-items-center py-5">
+                    <span class="fa fa-spinner fa-spin fa-2x text-primary"/>
+                </div>
+            </t>
+            <t t-elif="state.error">
+                <div class="alert alert-danger m-4" role="alert">
+                    <t t-esc="state.error"/>
+                </div>
+            </t>
+            <t t-elif="state.data">
+                <!-- Hero Greeting Banner -->
+                <div class="po_hero_banner">
+                    <div class="po_hero_left">
+                        <div class="po_hero_icon">
+                            <span class="fa fa-line-chart" aria-hidden="true"/>
+                        </div>
+                        <div class="po_hero_copy">
+                            <span class="po_role_pill">Owner / Operations Manager</span>
+                            <h1 class="po_hero_title" t-esc="greetingText"/>
+                            <p class="po_hero_subtitle">Here's your business overview.</p>
+                        </div>
+                    </div>
+                    <div class="po_hero_right">
+                        <span class="po_date_badge">
+                            <span class="fa fa-calendar-o me-2" aria-hidden="true"/>
+                            <t t-esc="state.data.today_label"/>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 4 KPI Cards -->
+                <div class="po_kpi_grid">
+                    <div class="po_kpi_card">
+                        <div class="po_kpi_icon is-blue">
+                            <span class="fa fa-folder-open" aria-hidden="true"/>
+                        </div>
+                        <div class="po_kpi_meta">
+                            <div class="po_kpi_value" t-esc="state.data.active_projects_count"/>
+                            <div class="po_kpi_label">Active Projects</div>
+                        </div>
+                    </div>
+
+                    <div class="po_kpi_card">
+                        <div class="po_kpi_icon is-cyan">
+                            <span class="fa fa-pie-chart" aria-hidden="true"/>
+                        </div>
+                        <div class="po_kpi_meta">
+                            <div class="po_kpi_value" t-esc="formatPercent(state.data.average_progress)"/>
+                            <div class="po_kpi_label">Average Progress</div>
+                        </div>
+                    </div>
+
+                    <div class="po_kpi_card">
+                        <div class="po_kpi_icon is-indigo">
+                            <span class="fa fa-database" aria-hidden="true"/>
+                        </div>
+                        <div class="po_kpi_meta">
+                            <div class="po_kpi_value" t-esc="formatMoney(state.data.total_recorded_project_cost)"/>
+                            <div class="po_kpi_label">Recorded Costs</div>
+                        </div>
+                    </div>
+
+                    <div class="po_kpi_card">
+                        <div class="po_kpi_icon is-teal">
+                            <span class="fa fa-money" aria-hidden="true"/>
+                        </div>
+                        <div class="po_kpi_meta">
+                            <div class="po_kpi_value" t-esc="formatMoney(state.data.total_outstanding_balance)"/>
+                            <div class="po_kpi_label">Outstanding Balance</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Middle Row: Project Health + Management Attention -->
+                <div class="po_mid_grid">
+                    <!-- Project Health Card -->
+                    <div class="po_card">
+                        <div class="po_card_header">
+                            <div class="po_card_title_wrap">
+                                <span class="po_title_icon is-navy fa fa-shield" aria-hidden="true"/>
+                                <h2 class="po_card_title">Project Health</h2>
+                            </div>
+                            <button type="button" class="po_link_btn" t-on-click="openPortfolioDashboard">
+                                View Details &#8594;
+                            </button>
+                        </div>
+
+                        <div class="po_health_body">
+                            <div class="po_donut_wrap">
+                                <div class="po_donut_ring" t-att-style="healthDonutStyle">
+                                    <div class="po_donut_hole">
+                                        <span class="po_donut_total" t-esc="state.data.total_projects"/>
+                                        <span class="po_donut_caption">Total Projects</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="po_health_legend">
+                                <t t-foreach="healthItems" t-as="item" t-key="item.key">
+                                    <div class="po_legend_row">
+                                        <span class="po_legend_label">
+                                            <span class="po_dot" t-attf-style="background-color: {{item.color}};"/>
+                                            <t t-esc="item.label"/>
+                                        </span>
+                                        <span class="po_legend_value">
+                                            <strong t-esc="item.count"/>
+                                            <span class="text-muted ms-1">(<t t-esc="item.pct"/>%)</span>
+                                        </span>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Management Attention Card -->
+                    <div class="po_card po_attention_card">
+                        <div class="po_attention_header">
+                            <span class="fa fa-exclamation-triangle text-warning me-2" aria-hidden="true"/>
+                            <h2 class="po_card_title">Management Attention</h2>
+                        </div>
+
+                        <div class="po_attention_list">
+                            <div class="po_attention_item">
+                                <div class="po_att_icon is-amber">
+                                    <span class="fa fa-clock-o" aria-hidden="true"/>
+                                </div>
+                                <div class="po_att_text">
+                                    <div class="po_att_title">Overdue Tasks</div>
+                                    <div class="po_att_desc" t-esc="overdueTasksText"/>
+                                </div>
+                                <button type="button" class="po_att_btn" t-on-click="openOverdueTasks">
+                                    Review &#8594;
+                                </button>
+                            </div>
+
+                            <div class="po_attention_item">
+                                <div class="po_att_icon is-red">
+                                    <span class="fa fa-exclamation-circle" aria-hidden="true"/>
+                                </div>
+                                <div class="po_att_text">
+                                    <div class="po_att_title">Projects Requiring Attention</div>
+                                    <div class="po_att_desc" t-esc="attentionProjectsText"/>
+                                </div>
+                                <button type="button" class="po_att_btn" t-on-click="openAttentionProjects">
+                                    View &#8594;
+                                </button>
+                            </div>
+
+                            <div class="po_attention_item">
+                                <div class="po_att_icon is-blue">
+                                    <span class="fa fa-file-text-o" aria-hidden="true"/>
+                                </div>
+                                <div class="po_att_text">
+                                    <div class="po_att_title">Unpaid Invoices</div>
+                                    <div class="po_att_desc" t-esc="unpaidInvoicesText"/>
+                                </div>
+                                <button type="button" class="po_att_btn" t-on-click="openUnpaidInvoices">
+                                    View &#8594;
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Project Portfolio + Financial Overview -->
+                <div class="po_bottom_grid">
+                    <!-- Project Portfolio Table -->
+                    <div class="po_card">
+                        <div class="po_card_header">
+                            <div>
+                                <div class="po_card_title_wrap">
+                                    <span class="po_title_icon is-navy fa fa-briefcase" aria-hidden="true"/>
+                                    <h2 class="po_card_title">Project Portfolio</h2>
+                                </div>
+                                <p class="po_card_subtitle">Monitor project delivery and financial performance.</p>
+                            </div>
+                            <button type="button" class="po_link_btn" t-on-click="openAllProjects">
+                                View All Projects &#8594;
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle po_portfolio_table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Project</th>
+                                        <th>Customer</th>
+                                        <th>Progress</th>
+                                        <th class="text-end">Budget</th>
+                                        <th class="text-end">Recorded Cost</th>
+                                        <th class="text-end">Budget Usage</th>
+                                        <th>Health</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="!portfolioRows.length">
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted py-4">
+                                                No projects available yet.
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <t t-foreach="portfolioRows" t-as="proj" t-key="proj.project_id">
+                                        <tr class="po_portfolio_row" t-on-click="() => this.openProject(proj.project_id)">
+                                            <td class="fw-semibold">
+                                                <t t-esc="proj.name"/>
+                                                <span class="text-muted fw-normal ms-1">(<t t-esc="proj.project_code"/>)</span>
+                                            </td>
+                                            <td t-esc="proj.customer_name or '-'"/>
+                                            <td>
+                                                <div class="po_progress_cell">
+                                                    <span class="po_progress_pct"><t t-esc="proj.progressInt"/>%</span>
+                                                    <div class="progress po_progress_bar">
+                                                        <div
+                                                            t-attf-class="progress-bar {{proj.progressClass}}"
+                                                            role="progressbar"
+                                                            t-attf-style="width: {{proj.progressInt}}%;"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="text-end" t-esc="formatMoney(proj.cost_budget)"/>
+                                            <td class="text-end" t-esc="formatMoney(proj.recorded_project_cost)"/>
+                                            <td class="text-end"><t t-esc="proj.budgetUsageInt"/>%</td>
+                                            <td>
+                                                <span t-attf-class="po_health_pill {{proj.healthPillClass}}">
+                                                    <span class="po_pill_dot"/>
+                                                    <t t-esc="proj.healthLabel"/>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Financial Overview Bar Chart -->
+                    <div class="po_card">
+                        <div class="po_card_header">
+                            <div class="po_card_title_wrap">
+                                <span class="po_title_icon is-navy fa fa-bar-chart" aria-hidden="true"/>
+                                <h2 class="po_card_title">Financial Overview</h2>
+                            </div>
+                        </div>
+
+                        <div class="po_bar_chart">
+                            <t t-foreach="financialBars" t-as="bar" t-key="bar.key">
+                                <div class="po_bar_col">
+                                    <div class="po_bar_track">
+                                        <span class="po_bar_value" t-esc="bar.formattedCompact"/>
+                                        <div t-attf-class="po_bar_fill {{bar.barClass}}" t-att-style="bar.heightStyle"/>
+                                    </div>
+                                    <div class="po_bar_label" t-esc="bar.label"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>
