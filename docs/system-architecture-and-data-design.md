@@ -4,7 +4,7 @@
 **Project:** ProjectOps — Odoo-based Project Management and Business Operations Module  
 **Document status:** Implementation-aligned technical reference; verify details against source before changing contracts
 **Version:** 0.2
-**Last updated:** 3 December 2026
+**Last updated:** 5 December 2026
 
 ## 1. Architecture Overview
 
@@ -40,7 +40,7 @@ The implementation must remain within the custom add-on; Odoo core files should 
                      PostgreSQL
 ```
 
-The diagram shows the current logical application layers. User-facing screens exist for customers, projects, tasks, milestones, assignments, worklogs, expenses, and approval queues. Billing/payment screens and interactive dashboard UI remain planned. See [implementation-status.md](implementation-status.md).
+The diagram shows the current logical application layers. User-facing screens include customers, projects, delivery, worklogs, expenses, approval queues, invoices, payments, project/portfolio reporting, and the project workspace. See [implementation-status.md](implementation-status.md) for runtime verification caveats.
 
 ## 2. Repository and Module Structure
 
@@ -68,6 +68,7 @@ projectops/
 │   │
 │   ├── report/
 │   │   ├── ...                 # QWeb report templates and actions
+│   ├── static/src/js/           # Assignment end-date field widget
 │   │
 │   ├── tests/
 │   │   ├── __init__.py
@@ -86,7 +87,7 @@ projectops/
 └── .gitignore
 ```
 
-This reflects the current repository layout. There are currently no `data/`, `controllers/`, `static/`, or `i18n/` directories. Check the manifest for actual XML load order; do not infer load order from this directory tree.
+This reflects the functional areas in the current repository. The addon includes `static/src/js/` for assignment date behavior and an empty `data/` directory; no controllers or i18n files are currently part of the implementation. Check the manifest for actual XML load order; do not infer load order from this tree.
 
 ### Main module files
 
@@ -106,7 +107,7 @@ This reflects the current repository layout. There are currently no `data/`, `co
 
 - **Standard Odoo XML views only (Option 1):** All implemented frontend UI pages use native Odoo XML views (`list`, `form`, `search`, and—where needed for reporting—`graph`, `pivot`, `kanban`) defined in `views/*.xml` and registered in `__manifest__.py` under `'data'`.
 - **Printable reports:** Use Odoo QWeb XML templates in `report/*.xml`.
-- **No OWL / JavaScript assets (`static/`):** No custom OWL components, JavaScript, or SCSS files are currently used. Adding `static/src/` and `'assets'` in `__manifest__.py` is only needed if the team later decides to build a custom interactive OWL dashboard.
+- **Small JavaScript asset:** The addon registers `static/src/js/assignment_end_date_field.js` in `web.assets_backend` for assignment end-date behavior. Dashboard and Reporting use standard Odoo XML views and model methods; no custom OWL dashboard is described here.
 
 ## 3. Data Model
 
@@ -205,9 +206,9 @@ The module dependencies declared in `projectops_core/__manifest__.py` are `base`
 | Budget and financial indicators | `project.project` and ProjectOps calculations | Extend + Custom | Maintain project budgets and calculate utilization and contribution indicators. |
 | Customer invoices | `projectops.invoice` | Custom | ProjectOps billing records with their own lifecycle and project relationship; no native accounting invoice integration is implemented. |
 | Customer payments | `projectops.payment` | Custom | ProjectOps payment records linked to ProjectOps invoices; no native accounting reconciliation integration is implemented. |
-| Individual project monitoring | Computed fields and project dashboard data method | Backend implemented; UI pending | Present project-level metrics using existing values. |
-| Portfolio dashboard | `get_portfolio_dashboard_data()` | Backend implemented; UI pending | Display portfolio metrics with existing access restrictions. |
-| Project health | ProjectOps calculation logic | Backend implemented; UI pending | Present rule-based health and its reason without duplicating calculations. |
+| Individual project monitoring | Computed fields and project dashboard data method | Implemented | Project workspace and reporting views present existing project metrics. |
+| Portfolio dashboard | `get_portfolio_dashboard_data()` and project dashboard data | Implemented | Portfolio kanban, graph, pivot, list and search interfaces use existing metrics. |
+| Project health | ProjectOps calculation logic | Implemented | Health indicator and explanation are shown in dashboard/reporting surfaces. |
 | Printable project report | Odoo QWeb reporting | Implemented | ProjectOps project summary PDF report. |
 | Security | Odoo access groups and record rules | Reuse + Configure + Extend | Define ProjectOps-specific roles and record-level restrictions. |
 
@@ -531,14 +532,14 @@ These implemented method names are important integration points; inspect source 
 - Read the agreed project, task, cost, billing and payment fields.
 - Use the agreed calculation methods or computed fields rather than implementing separate conflicting formulas.
 
-## 7. Current Contracts and Remaining UI Work
+## 7. Current Contracts and UI Integration
 
-Backend contracts below have been implemented. The Project form Financial Summary page now presents the existing cost and budget values. Remaining presentation work includes Billing/Payments and dashboard/health UI. Confirm any proposed contract change with the model owner before implementation.
+Backend contracts and the principal ProjectOps user interfaces below are implemented in source. Confirm any proposed contract change with the model owner before implementation. Source presence does not certify a current database upgrade or complete runtime acceptance.
 
-1. **Complete:** The existing Project form contains a read-only Financial Summary page using existing computed fields and their field-level groups.
-2. **Next:** Inspect the actual `projectops.invoice` and `projectops.payment` fields, methods, ACLs, and record rules before designing views/actions and connecting the Financial Management menus.
-3. **Following:** Agree on and implement dashboard/health UI using existing backend APIs, without duplicating calculations or exposing restricted financial indicators.
-4. **Verification:** Run module upgrade and role-based end-to-end acceptance checks for the Financial Summary and later view/menu integrations; static checks alone do not confirm runtime behavior.
+1. **Project workspace:** Overview, Milestones & Tasks, Team, Worklogs, Expenses, Billing, and Financial Summary pages are integrated in the existing inherited Project form. Billing uses project invoice records and existing billing totals.
+2. **Billing and payments:** Dedicated list/search/form views and actions exist for `projectops.invoice` and `projectops.payment`; Billing and Payments menus are under Financial Management. These custom models are not native Accounting integration.
+3. **Dashboard and reporting:** Portfolio monitoring, health indicators, analytical views, and the printable Project Summary report use existing model data and calculations.
+4. **Next verification:** Perform a clean install/module upgrade and role-based end-to-end acceptance for the combined workspace, invoice/payment lifecycle, dashboard access, and report rendering. Static checks alone do not confirm runtime behavior.
 
 Changes to shared models, fields, status values or method interfaces should be reviewed by affected team members and recorded in the shared technical contracts before implementation is changed.
 

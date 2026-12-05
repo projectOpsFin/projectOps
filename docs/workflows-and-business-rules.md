@@ -128,7 +128,7 @@ Each stage contributes information to the next. Only approved worklogs and expen
 - Payment tracking is separate from project delivery status.
 - ProjectOps provides project-level billing visibility; it does not replace a full accounting system.
 
-The invoice and payment rules are captured in the implemented model behavior and the Step 6 decision entry in §13, and are implemented by custom `projectops.invoice` and `projectops.payment` models. These records are not native Odoo accounting invoices/payments. Refunds, reversals, and accounting reconciliation are outside the current implementation unless separately approved.
+The invoice and payment rules are captured in the implemented model behavior and the Step 6 decision entry in §13, and are implemented by custom `projectops.invoice` and `projectops.payment` models. Dedicated invoice/payment list, search, and form interfaces are available under Financial Management, and the Project form Billing page presents project invoices and billing totals. These records are not native Odoo accounting invoices/payments. Refunds, reversals, and accounting reconciliation are outside the current implementation unless separately approved.
 
 ## 9. Project Monitoring and Completion
 
@@ -152,7 +152,7 @@ The system supports monitoring of:
 - The financial measure is called **estimated project contribution**, not net profit.
 - A project may be operationally completed while an invoice remains unpaid.
 
-The agreed health thresholds and completion conditions are recorded in BR-27 and BR-28. Backend data/calculation methods exist; the interactive dashboard and project-health presentation remain UI work.
+The agreed health thresholds and completion conditions are recorded in BR-27 and BR-28. Backend data/calculation methods are presented through the Portfolio Dashboard and Project Reports interfaces, including health reasons and analytical views. The printable Project Summary is provided through QWeb. Runtime access, data accuracy, and report rendering still require acceptance in the target Odoo environment.
 
 ## 10. Core Business Rules
 

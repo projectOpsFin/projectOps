@@ -2,7 +2,7 @@
 
 **Odoo 19 · Keradion Technology · module `projectops_core`**
 
-This documentation set contains product requirements, business rules, architecture contracts, delivery guidance, and a source-based implementation tracker. The module has substantial backend and UI implementation; remaining screens and runtime verification are tracked separately.
+This documentation set contains product requirements, business rules, architecture contracts, delivery guidance, and a source-based implementation tracker. Customer/project delivery, approvals, Financial Summary, Billing/Payments, Dashboard, and Reporting are implemented in source. Remaining runtime acceptance and handover are tracked separately.
 
 ## Documentation map
 
@@ -25,9 +25,9 @@ This documentation set contains product requirements, business rules, architectu
 
 ## Current implementation at a glance
 
-The addon extends native Odoo Contacts, Project, Task, Timesheet, and Expense models, and defines custom milestone, assignment, approval-log, invoice, and payment models. It includes customer/project/delivery views, a Project workspace with a Financial Summary tab, worklog and expense workflows, reviewer queues, security, and a QWeb project summary report. Billing/payment screens and interactive dashboard/health UI remain to be implemented.
+The addon extends native Odoo Contacts, Project, Task, Timesheet, and Expense models, and defines custom milestone, assignment, approval-log, invoice, and payment models. It includes customer/project/delivery views, a Project workspace with Billing and Financial Summary tabs, worklog and expense workflows, reviewer queues, invoice/payment interfaces, portfolio dashboard and project reporting views, security, and a QWeb project summary report.
 
-The custom invoice/payment records are ProjectOps models (`projectops.invoice` and `projectops.payment`); they do not use native accounting invoice/payment models. See the implementation tracker for detail and current runtime-validation caveats.
+The custom invoice/payment records are ProjectOps models (`projectops.invoice` and `projectops.payment`); they do not use native accounting invoice/payment models. See the implementation tracker for feature detail and current runtime-validation caveats.
 
 ## Source-of-truth rule
 
