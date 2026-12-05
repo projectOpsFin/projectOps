@@ -1,72 +1,90 @@
 # ProjectOps Implementation Status
 
-**Last reviewed:** 4 December 2026
+**Last reviewed:** 5 December 2026
 **Repository:** Odoo 19 module `projectops_core`
-**Status:** Core backend is implemented; operational UI is in progress. This page reflects source inspection, not a claim that every feature has been runtime-tested in the current database.
+**Status:** The planned core feature set through Billing, Payments, Dashboard, and Reporting is implemented in source. Installation, upgrade, and complete role-based acceptance remain separate verification tasks.
 
-This document tracks implemented source separately from runtime verification and remaining UI work. Python/XML presence means implemented in the repository; it does not by itself prove successful installation, upgrade, or role-based runtime behavior.
+This document distinguishes source implementation from runtime verification. The presence of Python/XML and tests does not prove that the current database has been upgraded or that every scenario has passed in a live Odoo environment.
 
 ## Implemented backend
 
 | Area | Current implementation | Main source |
 |---|---|---|
-| Customers | Extends `res.partner`; ProjectOps customer classification and project links | `models/res_partner.py` |
-| Projects | Extends native `project.project`; lifecycle, customer/owner, dates, financial inputs, computed progress/cost/budget/health values, and links to related records | `models/project_project.py` |
-| Tasks | Extends native `project.task`; ProjectOps task status/progress, assignee, deadline/overdue and milestone integration | `models/project_task.py` |
-| Milestones | Custom `projectops.milestone` model with project and task relationships | `models/project_milestone.py` |
-| Assignments | Custom `projectops.assignment` model with project/user/role/date/active data and uniqueness enforcement | `models/project_assignment.py` |
-| Worklogs | Extends `account.analytic.line`; submission/review states, hourly-rate snapshot and recorded cost | `models/account_analytic_line.py` |
-| Expenses | Extends `hr.expense`; ProjectOps project/category/receipt/status, review and recorded cost behavior | `models/hr_expense.py` |
-| Approval history | Shared immutable `projectops.approval.log` records for worklog and expense decisions | `models/projectops_approval_log.py` |
-| Billing and payments | Custom `projectops.invoice` and `projectops.payment` models; these are not native accounting invoices/payments | `models/projectops_invoice.py`, `models/projectops_payment.py` |
-| Security | Groups, ACLs, record rules, field restrictions, reviewer checks, and Finance-only expense mutation guard | `security/`, model methods |
-| Reporting data | Project and portfolio dashboard data methods and health indicators | `models/project_project.py` |
-| Printable report | Project summary QWeb report | `report/project_summary_report.py`, `report/project_summary_report.xml` |
+| Customers | Extends `res.partner` with ProjectOps customer classification and project relationships | `models/res_partner.py` |
+| Projects | Extends native `project.project` with ProjectOps identity, lifecycle, ownership, dates, financial calculations, health, dashboard data, and related-record links | `models/project_project.py` |
+| Tasks | Extends native `project.task` with ProjectOps status/progress, assignee, deadlines, overdue behavior, and milestone integration | `models/project_task.py` |
+| Milestones | Custom `projectops.milestone` model linked to projects and tasks | `models/project_milestone.py` |
+| Assignments | Custom `projectops.assignment` model with role/date/active fields, uniqueness, and assignment behavior | `models/project_assignment.py` |
+| Worklogs | Extends `account.analytic.line` with submission/review workflow, cost snapshots, and recorded-cost behavior | `models/account_analytic_line.py` |
+| Expenses | Extends `hr.expense` with project fields, receipt requirements, workflow, recorded-cost behavior, and Finance-only mutation guard | `models/hr_expense.py` |
+| Approval history | Immutable shared `projectops.approval.log` records for Worklog and Expense reviews; common reviewer authorization | `models/projectops_approval_log.py` |
+| Invoices | Custom `projectops.invoice` model with guarded lifecycle, project-currency enforcement, payment totals/balance, overdue state, and reassignment protection after payment | `models/projectops_invoice.py` |
+| Payments | Custom `projectops.payment` model linked to invoices, with validation and parent invoice recalculation after changes | `models/projectops_payment.py` |
+| Security | ProjectOps groups, ACLs, record rules, reviewer checks, field restrictions, and server-side mutation protection | `security/`, model methods |
+| Project indicators | Recorded cost, budgets, contribution, progress, health and portfolio data methods | `models/project_project.py` |
 
-The shared reviewer policy allows Operations Managers to review across projects and Project Managers to review projects they own or actively manage. Self-review is blocked; review methods accept submitted records only. Finance expense read-only behavior is enforced server-side.
+ProjectOps invoices and payments are operational billing records, not native Odoo Accounting documents. They do not provide accounting reconciliation or payment gateway integration.
 
 ## Implemented UI and navigation
 
 | Area | Current UI |
 |---|---|
-| Customers | Dedicated partner list/search, action, and menu; native partner form is reused |
-| Projects | ProjectOps list/search inherits native Project views; ProjectOps form inherits native `project.edit_project` |
-| Project workspace | Overview, Milestones & Tasks, Team, Worklogs, Expenses, and Financial Summary pages; native Description and Settings remain available |
-| Project cost and budget summary | Financial Summary tab reads the existing computed cost, budget, utilization, over-budget, and contribution fields; no view-side calculations |
-| Milestones, tasks, assignments | Dedicated ProjectOps list/form views embedded in the project workspace and available through their project-management menus |
-| Worklogs | List/search/form/action, submit/reset controls, review wizard interaction, approval history, and Pending Worklogs reviewer queue |
-| Expenses | List/search/form/action, submit/review/reset interaction through the expense review wizard, approval history, and Pending Expenses reviewer queue |
-| Approval navigation | Approval Management contains separate Worklogs and Expenses queues; queue menus are restricted to reviewer groups |
-| General navigation | Project Management, Customer Management, Time & Expense, Financial Management, and Reporting menus exist |
+| Customers | Dedicated partner list/search/action and menu; native partner form behavior is reused |
+| Projects | ProjectOps list/search views inherit native Project views; the ProjectOps form inherits `project.edit_project` |
+| Project workspace | Overview; Milestones & Tasks; Team; Worklogs; Expenses; Billing; Financial Summary; native Description and Settings remain available |
+| Billing workspace | Project-level invoice list and billing totals, with invoice creation/opening through the existing `invoice_ids` relationship |
+| Financial Summary | Existing computed costs, budget position, over-budget indicator, and estimated contribution; no duplicated view calculations |
+| Delivery | Milestone, task, and assignment views embedded in project workspace and available through project-management navigation |
+| Worklogs | List/search/form/action, submit/reset workflow, review wizard controls, read-only approval history, and Pending Worklogs queue |
+| Expenses | List/search/form/action, review wizard, approval history, Pending Expenses queue, and Finance read-only presentation/guard |
+| Billing and Payments | Invoice and Payment list/search/form views and actions; Billing and Payments menus under Financial Management; invoice form includes payment history |
+| Reporting | Portfolio Dashboard (kanban/graph/pivot/list), Project Reports action, health and reporting filters, and printable Project Summary QWeb report |
+| Navigation | Customer/Project management, Time & Expense, Financial Management, Approval Management, and Reporting menus |
 
-Menu placeholders currently remain for Workflow, Billing, Payments, Financial Summary, Dashboard, and Project Reports (the report action exists separately). The Financial Summary menu is still a placeholder; the project-specific Financial Summary tab is implemented. No invoice/payment screens or interactive dashboard UI are present.
+The Financial Summary menu under Financial Management remains unconnected/deferred. The project-specific Financial Summary tab is implemented. Financial summary and commercial metrics use role restrictions in the model and views; source rules remain authoritative.
 
-## Remaining UI roadmap
+## Dashboard and reporting
 
-| Priority | Work | Scope |
-|---|---|---|
-| Complete | Project Cost & Budget Summary | Project form Financial Summary tab displays existing computed fields with field-level access respected and no duplicated calculations |
-| Next | Billing and Payment UI | Inspect backend fields, methods, ACLs and record rules; then add views/actions for `projectops.invoice` and `projectops.payment` and connect existing Billing and Payments menu placeholders |
-| Following | Project/Portfolio monitoring | Expose existing dashboard and health data through an agreed UI; keep sensitive metrics restricted |
-| Later | End-to-end acceptance and handover | Runtime role testing, demo data/scenario, user/setup guidance, and verified release notes |
+The reporting views are defined in `views/reporting_views.xml`, and their actions and menu entries are included in the manifest/menu architecture. Dashboard and report views reuse project model data and calculations rather than introducing separate calculations in the UI. The printable report is defined by `report/project_summary_report.py` and `report/project_summary_report.xml` and is bound to `project.project`.
 
-Detailed implementation steps and acceptance checks are in [Project Plan and Team Governance](project-plan-and-team-governance.md).
+The current interface includes project/portfolio monitoring, project health indicators with explanations, analytical graph/pivot views, and the PDF Project Summary. Runtime rendering, data accuracy, and role-specific presentation still require acceptance in the target Odoo database.
 
-## Runtime verification note
+## Security and role behavior
 
-- **Frontend UI tech stack:** The interface primarily uses standard Odoo XML views (`list`, `form`, and `search`), alongside QWeb XML for printable reports. The module also includes a JavaScript field widget for assignment end-date behavior.
-- The addon currently includes `models/`, `security/`, `views/`, `wizard/`, `report/`, `tests/`, `upgrades/`, and `static/` directories. Other directories should be documented when they are actually introduced.
+- Operations Managers retain cross-project operational and review access according to the configured groups and backend checks.
+- Project Managers are scoped to projects they own or actively manage for reviewer and financial-record access, as implemented in record rules and shared reviewer authorization.
+- Team Members retain operational access permitted by their role but do not receive invoice/payment access or financial summary field access solely by inheriting general membership.
+- Finance Officers can manage project billing and payment records according to the billing ACLs, while expense mutation and review restrictions remain enforced by backend controls.
+- Queue menu visibility is supplementary. Record rules, ACLs, and model methods remain the authorization boundary.
 
-The Financial Summary XML has been statically inspected and committed, but no module upgrade or runtime role check has been reported for it. Approval queue and menu integrations likewise require runtime verification in the intended Odoo database. Do not infer runtime success from source presence or static XML validation. Test counts from earlier runs are historical and are not a current execution result.
+See `security/projectops_security.xml`, `security/ir.model.access.csv`, and the relevant model methods for exact behavior. Do not treat a hidden menu or readonly field as server-side authorization.
 
-The Financial Summary XML has been statically inspected and committed, but no module upgrade or runtime role check has been reported for it. Approval queue and menu integrations likewise require runtime verification in the intended Odoo database. Do not infer runtime success from source presence or static XML validation. Test counts from earlier runs are historical and are not a current execution result.
+## Tests and verification status
+
+Automated Odoo tests are present under `projectops_core/tests/`, including model, workflow, access-control, billing/payment, and reporting/health coverage. Historical test runs have occurred during individual implementation steps, but this status update did not execute the suite and does not assert a current integrated pass.
+
+| Verification level | Current status |
+|---|---|
+| Source implementation | Core feature areas listed above are present in the repository |
+| Static checks | Performed for individual implementation changes at the time; repeat against the current integrated branch before release |
+| Module upgrade | No upgrade was performed as part of this documentation update; current integrated database state is not asserted here |
+| End-to-end acceptance | Still needed across role types, menus, project workspace tabs, billing/payment flows, dashboard, and report rendering |
+
+## Remaining delivery work
+
+1. Verify a clean module installation and upgrade against the intended Odoo 19 environment/database.
+2. Run the full automated test suite and record the exact command and results.
+3. Perform role-based acceptance for Team Member, Project Manager, Finance Officer, and Operations Manager, including record visibility and mutation boundaries.
+4. Exercise project setup through delivery, approvals, costs, invoicing, partial payment, dashboard monitoring, and report rendering.
+5. Prepare reproducible environment/setup guidance, user guidance, demo data, and handover material.
+6. Decide whether the Financial Summary menu has a distinct portfolio-level destination; it remains intentionally unconnected while the project form tab exists.
 
 ## Repository notes
 
-The addon currently includes `models/`, `security/`, `views/`, `wizard/`, `report/`, `tests/`, and `upgrades/`. There are no current `data/`, `controllers/`, `static/`, or `i18n/` directories. The manifest and source should be checked before relying on optional directories or current data-file load order.
+The addon includes `models/`, `security/`, `views/`, `wizard/`, `report/`, `tests/`, `upgrades/`, and `static/src/js/`. The manifest declares Odoo dependencies, XML load order, and the assignment date field asset. The `data/` directory exists but currently has no listed tracked data files. Verify `__manifest__.py` for authoritative load order.
 
 ## Maintenance rule
 
-Update this page when source functionality changes. State separately whether behavior is present in code, statically checked, module-upgraded, and tested at runtime.
+Update this page when source functionality or verification status changes. State separately whether behavior is implemented, statically checked, module-upgraded, and exercised at runtime.
 
 [Back to documentation index](README.md)
