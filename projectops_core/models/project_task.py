@@ -213,10 +213,15 @@ class ProjectTask(models.Model):
         elif 'state' in synced and 'status' not in synced:
             synced['status'] = STATE_TO_TASK_STATUS.get(synced['state'], 'in_progress')
 
-        if synced.get('status') == 'done' and 'progress' not in synced:
+        if synced.get('status') == 'done':
             synced['progress'] = 100.0
 
         return synced
+
+    @api.onchange('status')
+    def _onchange_status_progress(self):
+        if self.status == 'done':
+            self.progress = 100.0
 
     @api.model_create_multi
     def create(self, vals_list):
