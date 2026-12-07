@@ -1180,3 +1180,299 @@ class ProjectProject(models.Model):
             'pending_worklogs': pending_worklogs,
             'pending_expenses': pending_expenses,
         }
+
+    @api.model
+    def get_finance_dashboard_data(self, period='this_month'):
+        """Return Finance Officer landing page metrics with server-side role enforcement."""
+        if not self.env.user.has_group('projectops_core.group_projectops_finance'):
+            raise AccessError("Only a Finance Officer or Operations Manager can access the Finance Dashboard.")
+
+        today = fields.Date.context_today(self)
+        start_date = False
+        if period == 'this_month':
+            start_date = today.replace(day=1)
+        elif period == 'this_quarter':
+            quarter_month = ((today.month - 1) // 3) * 3 + 1
+            start_date = today.replace(month=quarter_month, day=1)
+        elif period == 'this_year':
+            start_date = today.replace(month=1, day=1)
+
+        company = self.env.company
+        target_currency = company.currency_id
+
+        def _to_company_currency(record_currency, amount):
+            src_currency = record_currency or target_currency
+            if target_currency and src_currency and src_currency != target_currency:
+                return src_currency._convert(amount, target_currency, company, today)
+            return amount
+
+        def _fmt_date(d):
+            return f"{d.strftime('%b')} {d.day:02d}, {d.year}" if d else '-'
+
+        Invoice = self.env['projectops.invoice']
+        Payment = self.env['projectops.payment']
+
+        invoice_domain = [('status', 'in', ('issued', 'partially_paid', 'paid'))]
+        payment_domain = []
+        if start_date:
+            invoice_domain.append(('issue_date', '>=', start_date))
+            payment_domain.append(('payment_date', '>=', start_date))
+
+        invoices = Invoice.search(invoice_domain, order='issue_date desc, id desc')
+        payments = Payment.search(payment_domain, order='payment_date desc, id desc')
+
+        total_invoiced = sum(_to_company_currency(inv.currency_id, inv.amount) for inv in invoices)
+        payments_received = sum(_to_company_currency(pay.currency_id, pay.amount) for pay in payments)
+        outstanding_balance = sum(_to_company_currency(inv.currency_id, inv.outstanding_balance) for inv in invoices)
+        if target_currency:
+            total_invoiced = target_currency.round(total_invoiced)
+            payments_received = target_currency.round(payments_received)
+            outstanding_balance = target_currency.round(outstanding_balance)
+
+        overdue_invoices = invoices.filtered('is_overdue')
+        status_counts = {
+            'paid': 0,
+            'partially_paid': 0,
+            'unpaid': 0,
+            'overdue': 0,
+        }
+        for inv in invoices:
+            if inv.status == 'paid':
+                status_counts['paid'] += 1
+            elif inv.is_overdue:
+                status_counts['overdue'] += 1
+            elif inv.status == 'partially_paid':
+                status_counts['partially_paid'] += 1
+            else:
+                status_counts['unpaid'] += 1
+
+        recent_payments = [
+            {
+                'id': pay.id,
+                'payment_reference': pay.payment_reference or f"Payment #{pay.id}",
+                'invoice_id': pay.invoice_id.id,
+                'invoice_number': pay.invoice_id.invoice_number or '-',
+                'amount': pay.amount,
+                'currency_id': pay.currency_id.id if pay.currency_id else (target_currency.id if target_currency else False),
+                'payment_date_label': _fmt_date(pay.payment_date),
+            }
+            for pay in payments[:5]
+        ]
+
+        recent_invoices = [
+            {
+                'id': inv.id,
+                'invoice_number': inv.invoice_number,
+                'customer_name': inv.customer_id.name or '-',
+                'project_name': inv.project_id.name or '-',
+                'due_date_label': _fmt_date(inv.due_date),
+                'amount': inv.amount,
+                'outstanding_balance': inv.outstanding_balance,
+                'currency_id': inv.currency_id.id if inv.currency_id else (target_currency.id if target_currency else False),
+                'status': 'overdue' if inv.is_overdue else inv.status,
+            }
+            for inv in invoices[:6]
+        ]
+
+        attention_invoices_recs = Invoice.search(
+            [('is_overdue', '=', True)],
+            order='due_date asc, id asc',
+            limit=5,
+        )
+        needs_attention_invoices = [
+            {
+                'id': inv.id,
+                'invoice_number': inv.invoice_number,
+                'customer_name': inv.customer_id.name or '-',
+                'due_date_label': _fmt_date(inv.due_date),
+                'outstanding_balance': inv.outstanding_balance,
+                'currency_id': inv.currency_id.id if inv.currency_id else (target_currency.id if target_currency else False),
+            }
+            for inv in attention_invoices_recs
+        ]
+
+        return {
+            'period': period,
+            'currency_id': target_currency.id if target_currency else False,
+            'total_invoiced': total_invoiced,
+            'payments_received': payments_received,
+            'outstanding_balance': outstanding_balance,
+            'overdue_invoices_count': len(overdue_invoices),
+            'total_invoices_count': len(invoices),
+            'status_counts': status_counts,
+            'recent_payments': recent_payments,
+            'recent_invoices': recent_invoices,
+            'needs_attention_invoices': needs_attention_invoices,
+        }
+
+    @api.model
+    def get_member_dashboard_data(self):
+        """Return Team Member personal workspace metrics without exposing commercial data (BR-12)."""
+        if not self.env.user.has_group('projectops_core.group_projectops_team_member'):
+            raise AccessError("Only ProjectOps users can access the Team Member Dashboard.")
+
+        uid = self.env.uid
+        today = fields.Date.context_today(self)
+        today_label = f"{today.strftime('%A')}, {today.day} {today.strftime('%B %Y')}"
+        week_start = today - timedelta(days=today.weekday())
+        week_end = week_start + timedelta(days=6)
+        soon_cutoff = today + timedelta(days=3)
+
+        def _fmt_short_date(d):
+            if not d:
+                return '-'
+            if d == today:
+                return 'Today'
+            return f"{d.strftime('%b')} {d.day}"
+
+        Task = self.env['project.task']
+        my_task_domain = [
+            ('project_id', '!=', False),
+            '|',
+            ('assignee_user_id', '=', uid),
+            ('user_ids', 'in', [uid]),
+        ]
+        open_task_domain = my_task_domain + [
+            ('status', 'not in', ('done', 'cancelled')),
+            ('is_closed', '=', False),
+        ]
+        open_tasks_count = Task.search_count(open_task_domain)
+        due_soon_count = Task.search_count(open_task_domain + [
+            '|',
+            ('is_overdue', '=', True),
+            '&',
+            ('deadline', '!=', False),
+            ('deadline', '<=', soon_cutoff),
+        ])
+
+        task_status_labels = {
+            'todo': 'To Do',
+            'in_progress': 'In Progress',
+            'done': 'Done',
+            'cancelled': 'Cancelled',
+        }
+        my_tasks_recs = Task.search(
+            my_task_domain + [('status', '!=', 'cancelled')],
+            order='deadline asc, id desc',
+            limit=20,
+        ).sorted(key=lambda t: 1 if (t.status == 'done' or t.is_closed) else 0)[:8]
+        tasks = []
+        for task in my_tasks_recs:
+            eff_date = task.deadline or (task.date_deadline.date() if task.date_deadline else False)
+            is_urgent = bool(
+                eff_date
+                and eff_date <= today
+                and task.status not in ('done', 'cancelled')
+                and not task.is_closed
+            )
+            tasks.append({
+                'task_id': task.id,
+                'name': task.name,
+                'project_name': task.project_id.name or '-',
+                'deadline_label': _fmt_short_date(eff_date),
+                'is_urgent': is_urgent,
+                'progress': round(task.progress or 0.0),
+                'status': task.status or 'todo',
+                'status_label': task_status_labels.get(task.status, 'To Do'),
+            })
+
+        Worklog = self.env['account.analytic.line']
+        my_worklog_domain = [('project_id', '!=', False), ('user_id', '=', uid)]
+        week_worklogs = Worklog.search(my_worklog_domain + [
+            ('date', '>=', week_start),
+            ('date', '<=', week_end),
+            ('status', '!=', 'rejected'),
+        ])
+        hours_this_week = round(sum(week_worklogs.mapped('unit_amount')), 2)
+        submitted_worklogs_count = Worklog.search_count(my_worklog_domain + [('status', '=', 'submitted')])
+
+        submission_status_labels = {
+            'draft': 'Draft',
+            'submitted': 'Pending',
+            'approved': 'Approved',
+            'rejected': 'Rejected',
+        }
+        recent_worklogs = Worklog.search(my_worklog_domain, order='date desc, id desc', limit=6)
+        worklog_submissions = [
+            {
+                'id': w.id,
+                'title': w.task_id.name or w.name or w.project_id.name,
+                'hours_label': f"{round(w.unit_amount or 0.0, 1)} h",
+                'status': w.status or 'draft',
+                'status_label': submission_status_labels.get(w.status, 'Draft'),
+            }
+            for w in recent_worklogs
+        ]
+
+        Expense = self.env['hr.expense']
+        my_expense_domain = [
+            ('project_id', '!=', False),
+            '|',
+            ('submitter_user_id', '=', uid),
+            ('employee_id.user_id', '=', uid),
+        ]
+        submitted_expenses_count = Expense.search_count(my_expense_domain + [('status', '=', 'submitted')])
+        recent_expenses = Expense.search(my_expense_domain, order='date desc, id desc', limit=6)
+        expense_submissions = [
+            {
+                'id': e.id,
+                'title': e.name,
+                'meta_label': e.project_id.name or _fmt_short_date(e.date),
+                'status': e.status or 'draft',
+                'status_label': submission_status_labels.get(e.status, 'Draft'),
+            }
+            for e in recent_expenses
+        ]
+
+        ApprovalLog = self.env['projectops.approval.log']
+        recent_logs = ApprovalLog.search([
+            '|',
+            ('worklog_id.user_id', '=', uid),
+            '|',
+            ('expense_id.submitter_user_id', '=', uid),
+            ('expense_id.employee_id.user_id', '=', uid),
+        ], order='decided_at desc, id desc', limit=5)
+
+        recent_activity = []
+        for log in recent_logs:
+            dt_local = fields.Datetime.context_timestamp(self, log.decided_at) if log.decided_at else False
+            ts_label = (
+                f"{dt_local.strftime('%b')} {dt_local.day}, {dt_local.year}, {dt_local.strftime('%I:%M %p').lstrip('0')}"
+                if dt_local else ''
+            )
+            if log.worklog_id:
+                item_name = log.worklog_id.task_id.name or log.worklog_id.name or 'worklog'
+                kind_label = 'worklog'
+                res_model = 'account.analytic.line'
+                res_id = log.worklog_id.id
+            else:
+                item_name = log.expense_id.name or 'expense'
+                kind_label = 'expense'
+                res_model = 'hr.expense'
+                res_id = log.expense_id.id
+
+            verb = 'approved' if log.decision == 'approved' else 'rejected'
+            message = f'Your {kind_label} "{item_name}" has been {verb}.'
+            recent_activity.append({
+                'id': log.id,
+                'decision': log.decision,
+                'timestamp_label': ts_label,
+                'message': message,
+                'comment': log.comment or '',
+                'res_model': res_model,
+                'res_id': res_id,
+            })
+
+        return {
+            'user_name': self.env.user.name,
+            'today_label': today_label,
+            'open_tasks_count': open_tasks_count,
+            'due_soon_count': due_soon_count,
+            'hours_this_week': hours_this_week,
+            'submitted_worklogs_count': submitted_worklogs_count,
+            'submitted_expenses_count': submitted_expenses_count,
+            'tasks': tasks,
+            'worklog_submissions': worklog_submissions,
+            'expense_submissions': expense_submissions,
+            'recent_activity': recent_activity,
+        }

@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="projectops_core.MemberDashboard">
+        <div class="o_projectops_member_dashboard">
+            <t t-if="state.loading">
+                <div class="d-flex justify-content-center align-items-center py-5">
+                    <span class="fa fa-spinner fa-spin fa-2x text-primary"/>
+                </div>
+            </t>
+            <t t-elif="state.error">
+                <div class="alert alert-danger m-4" role="alert">
+                    <t t-esc="state.error"/>
+                </div>
+            </t>
+            <t t-elif="state.data">
+                <!-- Header -->
+                <div class="tm_header">
+                    <h1 class="tm_page_title">My Workspace</h1>
+                    <div class="tm_date_label">
+                        <span class="fa fa-calendar-o me-2" aria-hidden="true"/>
+                        <t t-esc="state.data.today_label"/>
+                    </div>
+                </div>
+
+                <!-- Greeting Banner -->
+                <div class="tm_greeting_row">
+                    <div class="tm_avatar" t-esc="userInitial"/>
+                    <div>
+                        <h2 class="tm_greeting_title" t-esc="greetingLine"/>
+                        <p class="tm_greeting_subtitle">Here's what's happening with your assigned work.</p>
+                    </div>
+                </div>
+
+                <!-- 4 KPI Cards -->
+                <div class="tm_kpi_grid">
+                    <div class="tm_kpi_card">
+                        <div class="tm_kpi_icon">
+                            <span class="fa fa-check" aria-hidden="true"/>
+                        </div>
+                        <div class="tm_kpi_body">
+                            <div class="tm_kpi_label">My Open Tasks</div>
+                            <div class="tm_kpi_value" t-esc="state.data.open_tasks_count"/>
+                            <span t-attf-class="tm_kpi_pill {{state.data.due_soon_count ? 'is-danger' : 'is-neutral'}}">
+                                <span t-if="state.data.due_soon_count" class="fa fa-exclamation-circle me-1" aria-hidden="true"/>
+                                <t t-esc="dueSoonLabel"/>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="tm_kpi_card">
+                        <div class="tm_kpi_icon">
+                            <span class="fa fa-clock-o" aria-hidden="true"/>
+                        </div>
+                        <div class="tm_kpi_body">
+                            <div class="tm_kpi_label">Hours This Week</div>
+                            <div class="tm_kpi_value"><t t-esc="state.data.hours_this_week"/> h</div>
+                        </div>
+                    </div>
+
+                    <div class="tm_kpi_card">
+                        <div class="tm_kpi_icon">
+                            <span class="fa fa-hourglass-half" aria-hidden="true"/>
+                        </div>
+                        <div class="tm_kpi_body">
+                            <div class="tm_kpi_label">Submitted Worklogs</div>
+                            <div class="tm_kpi_value" t-esc="state.data.submitted_worklogs_count"/>
+                            <span class="tm_kpi_pill is-warning">
+                                <span class="fa fa-clock-o me-1" aria-hidden="true"/>
+                                Awaiting approval
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="tm_kpi_card">
+                        <div class="tm_kpi_icon">
+                            <span class="fa fa-credit-card" aria-hidden="true"/>
+                        </div>
+                        <div class="tm_kpi_body">
+                            <div class="tm_kpi_label">My Expenses</div>
+                            <div class="tm_kpi_value" t-esc="state.data.submitted_expenses_count"/>
+                            <span class="tm_kpi_pill is-warning">
+                                <span class="fa fa-clock-o me-1" aria-hidden="true"/>
+                                Pending review
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Grid -->
+                <div class="tm_main_grid">
+                    <!-- Left: My Tasks -->
+                    <div class="tm_card">
+                        <div class="tm_card_header">
+                            <div class="tm_card_title_wrap">
+                                <span class="tm_title_icon fa fa-list-ul" aria-hidden="true"/>
+                                <h3 class="tm_card_title">My Tasks</h3>
+                            </div>
+                            <button type="button" class="tm_link_btn" t-on-click="openAllTasks">
+                                View all &#8594;
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle tm_tasks_table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>TASK</th>
+                                        <th>PROJECT</th>
+                                        <th>DEADLINE</th>
+                                        <th>PROGRESS</th>
+                                        <th>STATUS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="!taskRows.length">
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted py-4">
+                                                No tasks assigned to you yet.
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <t t-foreach="taskRows" t-as="task" t-key="task.task_id">
+                                        <tr class="tm_task_row" t-on-click="() => this.openTask(task.task_id)">
+                                            <td class="fw-semibold" t-esc="task.name"/>
+                                            <td class="tm_muted_cell" t-esc="task.project_name"/>
+                                            <td>
+                                                <span t-attf-class="tm_deadline {{task.is_urgent ? 'is-urgent' : ''}}">
+                                                    <span t-if="task.is_urgent" class="fa fa-exclamation-circle me-1" aria-hidden="true"/>
+                                                    <span t-else="" class="fa fa-calendar-o me-1" aria-hidden="true"/>
+                                                    <t t-esc="task.deadline_label"/>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="tm_progress_cell">
+                                                    <div class="tm_progress_track">
+                                                        <div
+                                                            t-attf-class="tm_progress_fill {{task.progressClass}}"
+                                                            t-attf-style="width: {{task.progress}}%;"
+                                                        />
+                                                    </div>
+                                                    <span class="tm_progress_pct"><t t-esc="task.progress"/>%</span>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span t-attf-class="tm_status_pill {{task.statusClass}}" t-esc="task.status_label"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Right Column -->
+                    <div class="tm_right_col">
+                        <!-- Quick Actions -->
+                        <div class="tm_card">
+                            <div class="tm_card_header mb-2">
+                                <div class="tm_card_title_wrap">
+                                    <span class="tm_title_icon fa fa-bolt" aria-hidden="true"/>
+                                    <h3 class="tm_card_title">Quick Actions</h3>
+                                </div>
+                            </div>
+                            <div class="tm_actions_row">
+                                <button type="button" class="tm_action_btn" t-on-click="logHours">
+                                    <span class="fa fa-clock-o me-1" aria-hidden="true"/>
+                                    Log Hours
+                                </button>
+                                <button type="button" class="tm_action_btn" t-on-click="submitExpense">
+                                    <span class="fa fa-file-text-o me-1" aria-hidden="true"/>
+                                    Submit Expense
+                                </button>
+                                <button type="button" class="tm_action_btn" t-on-click="openAllTasks">
+                                    <span class="fa fa-check me-1" aria-hidden="true"/>
+                                    Update Task
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- My Submissions -->
+                        <div class="tm_card">
+                            <div class="tm_card_header mb-2">
+                                <div class="tm_card_title_wrap">
+                                    <span class="tm_title_icon fa fa-file-text-o" aria-hidden="true"/>
+                                    <h3 class="tm_card_title">My Submissions</h3>
+                                </div>
+                            </div>
+                            <div class="tm_sub_tabs">
+                                <button
+                                    type="button"
+                                    t-attf-class="tm_sub_tab {{state.submissionTab === 'worklogs' ? 'is-active' : ''}}"
+                                    t-on-click="() => this.setSubmissionTab('worklogs')"
+                                >
+                                    Worklogs (<t t-esc="state.data.worklog_submissions.length"/>)
+                                </button>
+                                <button
+                                    type="button"
+                                    t-attf-class="tm_sub_tab {{state.submissionTab === 'expenses' ? 'is-active' : ''}}"
+                                    t-on-click="() => this.setSubmissionTab('expenses')"
+                                >
+                                    Expenses (<t t-esc="state.data.expense_submissions.length"/>)
+                                </button>
+                            </div>
+
+                            <div class="tm_sub_list">
+                                <t t-if="!activeSubmissions.length">
+                                    <div class="text-muted small py-3 text-center">
+                                        No submissions yet.
+                                    </div>
+                                </t>
+                                <t t-foreach="activeSubmissions" t-as="sub" t-key="sub.id">
+                                    <div
+                                        class="tm_sub_row"
+                                        t-on-click="() => this.openRecord(state.submissionTab === 'worklogs' ? 'account.analytic.line' : 'hr.expense', sub.id)"
+                                    >
+                                        <span class="tm_sub_title" t-esc="sub.title"/>
+                                        <span class="tm_sub_meta" t-esc="state.submissionTab === 'worklogs' ? sub.hours_label : sub.meta_label"/>
+                                        <span t-attf-class="tm_sub_pill {{sub.statusClass}}" t-esc="sub.status_label"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- Recent Activity -->
+                        <div class="tm_card">
+                            <div class="tm_card_header mb-2">
+                                <div class="tm_card_title_wrap">
+                                    <span class="tm_title_icon fa fa-heartbeat" aria-hidden="true"/>
+                                    <h3 class="tm_card_title">Recent Activity</h3>
+                                </div>
+                            </div>
+
+                            <div class="tm_activity_list">
+                                <t t-if="!state.data.recent_activity.length">
+                                    <div class="text-muted small py-2">
+                                        No recent review decisions yet.
+                                    </div>
+                                </t>
+                                <t t-foreach="state.data.recent_activity" t-as="act" t-key="act.id">
+                                    <div
+                                        class="tm_activity_item"
+                                        t-on-click="() => this.openRecord(act.res_model, act.res_id)"
+                                    >
+                                        <div t-attf-class="tm_act_icon {{act.decision === 'approved' ? 'is-approved' : 'is-rejected'}}">
+                                            <span t-attf-class="fa {{act.decision === 'approved' ? 'fa-check' : 'fa-times'}}" aria-hidden="true"/>
+                                        </div>
+                                        <div class="tm_act_body">
+                                            <div class="tm_act_time" t-esc="act.timestamp_label"/>
+                                            <div class="tm_act_msg" t-esc="act.message"/>
+                                            <div t-if="act.comment" class="tm_act_comment" t-esc="act.comment"/>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

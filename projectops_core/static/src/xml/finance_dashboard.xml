@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="projectops_core.FinanceDashboard">
+        <div class="o_projectops_finance_dashboard">
+            <!-- Header Bar -->
+            <div class="po_fin_header">
+                <div class="po_fin_header_left">
+                    <h1 class="po_fin_title">Finance Overview</h1>
+                    <p class="po_fin_subtitle">Billing, payments and project financial visibility</p>
+                </div>
+                <div class="po_fin_header_actions">
+                    <div class="po_period_select_wrap">
+                        <span class="fa fa-calendar-o po_period_icon" aria-hidden="true"/>
+                        <select class="po_period_select" t-on-change="onPeriodChange" aria-label="Period Filter">
+                            <t t-foreach="periodOptions" t-as="opt" t-key="opt.key">
+                                <option t-att-value="opt.key" t-att-selected="opt.key === state.period">
+                                    <t t-esc="opt.label"/>
+                                </option>
+                            </t>
+                        </select>
+                    </div>
+                    <button type="button" class="po_fin_primary_btn" t-on-click="registerPayment">
+                        <span class="fa fa-credit-card me-2" aria-hidden="true"/>
+                        Register Payment
+                    </button>
+                </div>
+            </div>
+
+            <t t-if="state.loading">
+                <div class="d-flex justify-content-center align-items-center py-5">
+                    <span class="fa fa-spinner fa-spin fa-2x text-primary"/>
+                </div>
+            </t>
+            <t t-elif="state.error">
+                <div class="alert alert-danger" role="alert">
+                    <t t-esc="state.error"/>
+                </div>
+            </t>
+            <t t-elif="state.data">
+                <!-- 4 KPI Cards -->
+                <div class="po_fin_kpi_grid">
+                    <div class="po_fin_kpi_card">
+                        <div class="po_fin_kpi_icon is-purple">
+                            <span class="fa fa-file-text-o" aria-hidden="true"/>
+                        </div>
+                        <div class="po_fin_kpi_meta">
+                            <div class="po_fin_kpi_label">Total Invoiced</div>
+                            <div class="po_fin_kpi_value" t-esc="formatMoney(state.data.total_invoiced)"/>
+                        </div>
+                    </div>
+
+                    <div class="po_fin_kpi_card">
+                        <div class="po_fin_kpi_icon is-green">
+                            <span class="fa fa-credit-card" aria-hidden="true"/>
+                        </div>
+                        <div class="po_fin_kpi_meta">
+                            <div class="po_fin_kpi_label">Payments Received</div>
+                            <div class="po_fin_kpi_value" t-esc="formatMoney(state.data.payments_received)"/>
+                        </div>
+                    </div>
+
+                    <div class="po_fin_kpi_card">
+                        <div class="po_fin_kpi_icon is-amber">
+                            <span class="fa fa-balance-scale" aria-hidden="true"/>
+                        </div>
+                        <div class="po_fin_kpi_meta">
+                            <div class="po_fin_kpi_label">Outstanding Balance</div>
+                            <div class="po_fin_kpi_value" t-esc="formatMoney(state.data.outstanding_balance)"/>
+                        </div>
+                    </div>
+
+                    <div class="po_fin_kpi_card is-clickable" t-on-click="openOverdueInvoices">
+                        <div class="po_fin_kpi_icon is-red">
+                            <span class="fa fa-exclamation-triangle" aria-hidden="true"/>
+                        </div>
+                        <div class="po_fin_kpi_meta">
+                            <div class="po_fin_kpi_label">Overdue Invoices</div>
+                            <div class="po_fin_kpi_value" t-esc="state.data.overdue_invoices_count"/>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Middle Row: Invoice Status + Payment Activity -->
+                <div class="po_fin_mid_grid">
+                    <div class="po_fin_card">
+                        <div class="po_fin_card_header">
+                            <div class="po_fin_card_title_wrap">
+                                <span class="fa fa-bar-chart po_fin_card_icon" aria-hidden="true"/>
+                                <h2 class="po_fin_card_title">Invoice Status</h2>
+                            </div>
+                        </div>
+
+                        <div class="po_fin_donut_body">
+                            <div class="po_fin_donut_ring" t-att-style="statusDonutStyle">
+                                <div class="po_fin_donut_hole">
+                                    <span class="po_fin_donut_caption">Total</span>
+                                    <span class="po_fin_donut_total" t-esc="state.data.total_invoices_count"/>
+                                </div>
+                            </div>
+
+                            <div class="po_fin_legend">
+                                <t t-foreach="statusItems" t-as="item" t-key="item.key">
+                                    <div class="po_fin_legend_row">
+                                        <span class="po_fin_legend_label">
+                                            <span class="po_fin_dot" t-attf-style="background-color: {{item.color}};"/>
+                                            <t t-esc="item.label"/>
+                                        </span>
+                                        <span class="po_fin_legend_value">
+                                            <strong t-esc="item.count"/>
+                                            <span class="text-muted ms-1">(<t t-esc="item.pct"/>%)</span>
+                                        </span>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="po_fin_card">
+                        <div class="po_fin_card_header">
+                            <div class="po_fin_card_title_wrap">
+                                <span class="fa fa-exchange po_fin_card_icon" aria-hidden="true"/>
+                                <h2 class="po_fin_card_title">Payment Activity</h2>
+                            </div>
+                            <button type="button" class="po_fin_link_btn" t-on-click="openPayments">
+                                View all &#8594;
+                            </button>
+                        </div>
+
+                        <div class="po_fin_payment_list">
+                            <t t-if="!state.data.recent_payments.length">
+                                <div class="text-center text-muted py-4 small">
+                                    No payments recorded for this period.
+                                </div>
+                            </t>
+                            <t t-foreach="state.data.recent_payments" t-as="pay" t-key="pay.id">
+                                <div class="po_fin_payment_row" t-on-click="() => this.openPayment(pay.id)">
+                                    <div class="po_fin_pay_check">
+                                        <span class="fa fa-check" aria-hidden="true"/>
+                                    </div>
+                                    <div class="po_fin_pay_main">
+                                        <div class="po_fin_pay_ref" t-esc="pay.payment_reference"/>
+                                        <div class="po_fin_pay_inv" t-esc="pay.invoice_number"/>
+                                    </div>
+                                    <div class="po_fin_pay_right">
+                                        <div class="po_fin_pay_amount" t-esc="formatMoney(pay.amount, pay.currency_id)"/>
+                                        <div class="po_fin_pay_date" t-esc="pay.payment_date_label"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lower Row: Recent Invoices + Needs Attention -->
+                <div class="po_fin_lower_grid">
+                    <div class="po_fin_card">
+                        <div class="po_fin_card_header">
+                            <div class="po_fin_card_title_wrap">
+                                <span class="fa fa-file-text-o po_fin_card_icon" aria-hidden="true"/>
+                                <h2 class="po_fin_card_title">Recent Invoices</h2>
+                            </div>
+                            <button type="button" class="po_fin_link_btn" t-on-click="openAllInvoices">
+                                View all &#8594;
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle po_fin_table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Invoice</th>
+                                        <th>Customer</th>
+                                        <th>Project</th>
+                                        <th>Due Date</th>
+                                        <th class="text-end">Amount</th>
+                                        <th class="text-end">Balance</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="!recentInvoicesRows.length">
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted py-4">
+                                                No invoices found for this period.
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <t t-foreach="recentInvoicesRows" t-as="inv" t-key="inv.id">
+                                        <tr class="po_fin_table_row" t-on-click="() => this.openInvoice(inv.id)">
+                                            <td class="fw-semibold" t-esc="inv.invoice_number"/>
+                                            <td t-esc="inv.customer_name"/>
+                                            <td t-esc="inv.project_name"/>
+                                            <td t-esc="inv.due_date_label"/>
+                                            <td class="text-end" t-esc="formatMoney(inv.amount, inv.currency_id)"/>
+                                            <td class="text-end" t-esc="formatMoney(inv.outstanding_balance, inv.currency_id)"/>
+                                            <td>
+                                                <span t-attf-class="po_fin_status_pill {{inv.statusPillClass}}">
+                                                    <t t-esc="inv.statusLabel"/>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="po_fin_card">
+                        <div class="po_fin_card_header">
+                            <div class="po_fin_card_title_wrap">
+                                <span class="fa fa-exclamation-triangle text-danger" aria-hidden="true"/>
+                                <h2 class="po_fin_card_title">Needs Attention</h2>
+                            </div>
+                            <button type="button" class="po_fin_link_btn" t-on-click="openOverdueInvoices">
+                                View all invoices &#8594;
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle po_fin_table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Invoice</th>
+                                        <th>Customer</th>
+                                        <th>Due Date</th>
+                                        <th class="text-end">Balance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="!state.data.needs_attention_invoices.length">
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-4">
+                                                No overdue invoices.
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <t t-foreach="state.data.needs_attention_invoices" t-as="att" t-key="att.id">
+                                        <tr class="po_fin_table_row" t-on-click="() => this.openInvoice(att.id)">
+                                            <td class="fw-semibold" t-esc="att.invoice_number"/>
+                                            <td t-esc="att.customer_name"/>
+                                            <td class="text-danger fw-semibold" t-esc="att.due_date_label"/>
+                                            <td class="text-end fw-semibold" t-esc="formatMoney(att.outstanding_balance, att.currency_id)"/>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="po_fin_card">
+                    <div class="po_fin_card_header mb-3">
+                        <div class="po_fin_card_title_wrap">
+                            <span class="fa fa-bolt po_fin_card_icon" aria-hidden="true"/>
+                            <h2 class="po_fin_card_title">Quick Actions</h2>
+                        </div>
+                    </div>
+
+                    <div class="po_fin_quick_grid">
+                        <button type="button" class="po_fin_quick_btn" t-on-click="createInvoice">
+                            <span class="po_fin_quick_icon fa fa-file-text-o" aria-hidden="true"/>
+                            <span>Create Invoice</span>
+                        </button>
+                        <button type="button" class="po_fin_quick_btn" t-on-click="registerPayment">
+                            <span class="po_fin_quick_icon fa fa-credit-card" aria-hidden="true"/>
+                            <span>Register Payment</span>
+                        </button>
+                        <button type="button" class="po_fin_quick_btn" t-on-click="openPayments">
+                            <span class="po_fin_quick_icon fa fa-list-ul" aria-hidden="true"/>
+                            <span>View Payments</span>
+                        </button>
+                        <button type="button" class="po_fin_quick_btn" t-on-click="openProjectFinancials">
+                            <span class="po_fin_quick_icon fa fa-bar-chart" aria-hidden="true"/>
+                            <span>Project Financials</span>
+                        </button>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>
