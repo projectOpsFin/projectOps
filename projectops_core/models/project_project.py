@@ -1098,12 +1098,12 @@ class ProjectProject(models.Model):
         pending_expense_recs = Expense.search([
             ('project_id', 'in', managed_project_ids),
             ('status', '=', 'submitted'),
-            ('submitted_by_user_id', '!=', uid),
+            ('submitter_user_id', '!=', uid),
         ], order='date desc, id desc', limit=10) if managed_project_ids else Expense.browse()
         pending_expenses_total = Expense.search_count([
             ('project_id', 'in', managed_project_ids),
             ('status', '=', 'submitted'),
-            ('submitted_by_user_id', '!=', uid),
+            ('submitter_user_id', '!=', uid),
         ]) if managed_project_ids else 0
 
         pending_worklogs = [
@@ -1118,7 +1118,7 @@ class ProjectProject(models.Model):
         pending_expenses = [
             {
                 'id': exp.id,
-                'submitter_name': exp.submitted_by_user_id.name or exp.employee_id.name or '-',
+                'submitter_name': exp.submitter_user_id.name or exp.employee_id.name or '-',
                 'project_name': exp.project_id.name or '-',
                 'date_label': f"{exp.date.strftime('%b')} {exp.date.day:02d}, {exp.date.year}" if exp.date else '-',
             }
@@ -1383,7 +1383,7 @@ class ProjectProject(models.Model):
             ('date', '<=', week_end),
             ('status', '!=', 'rejected'),
         ])
-        hours_this_week = round(sum(week_worklogs.mapped('unit_amount')), 2)
+        hours_this_week = round(sum(week_worklogs.mapped('unit_amount')), 2) # pyright: ignore[reportCallIssue] 
         submitted_worklogs_count = Worklog.search_count(my_worklog_domain + [('status', '=', 'submitted')])
 
         submission_status_labels = {
