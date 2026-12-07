@@ -106,7 +106,7 @@
 
     <menuitem
         id="menu_projectops_pending_worklogs"
-        name="Worklogs"
+        name="Worklogs Approval Management"
         parent="menu_projectops_approvals"
         action="action_projectops_pending_worklogs"
         groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_manager"
@@ -115,7 +115,7 @@
 
     <menuitem
         id="menu_projectops_pending_expenses"
-        name="Expenses"
+        name="Expenses Approval Management"
         parent="menu_projectops_approvals"
         action="action_projectops_pending_expenses"
         groups="projectops_core.group_projectops_project_manager,projectops_core.group_projectops_manager"
