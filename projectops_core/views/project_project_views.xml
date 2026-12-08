@@ -287,6 +287,17 @@
                         class="oe_highlight"
                         groups="projectops_core.group_projectops_project_manager"
                         invisible="state != 'draft'"/>
+                <button name="action_complete"
+                        string="Complete Project"
+                        type="object"
+                        class="oe_highlight"
+                        groups="projectops_core.group_projectops_project_manager"
+                        invisible="state != 'in_progress'"/>
+                <button name="action_reset_draft"
+                        string="Reopen to Draft"
+                        type="object"
+                        groups="projectops_core.group_projectops_manager"
+                        invisible="state != 'completed'"/>
                 <field name="state"
                        string="Project Status"
                        widget="statusbar"
