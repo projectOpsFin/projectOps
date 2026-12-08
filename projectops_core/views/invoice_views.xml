@@ -84,7 +84,6 @@
                             <field name="project_id"
                                    readonly="payment_count > 0 or status in ['paid', 'cancelled']"/>
                             <field name="customer_id" readonly="1"/>
-                            <field name="company_id" readonly="1"/>
                             <field name="currency_id" readonly="1"/>
                         </group>
                         <group string="Invoice Amount and Dates">
