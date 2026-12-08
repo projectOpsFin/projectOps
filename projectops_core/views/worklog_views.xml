@@ -46,9 +46,8 @@
                         <group string="Work Details">
                             <field name="project_id"
                                    readonly="readonly_timesheet or context.get('projectops_project_readonly', False) or status != 'draft'"/>
-                            <field name="employee_id" readonly="readonly_timesheet or status != 'draft'"/>
                             <field name="date" readonly="readonly_timesheet or status != 'draft'"/>
-                            <field name="task_id" string="Task" readonly="readonly_timesheet or status != 'draft'"
+                            <field name="task_id" string="Task" required="1" readonly="readonly_timesheet or status != 'draft'"
                                    domain="[('allow_timesheets', '=', True), ('project_id', '=', project_id), ('has_template_ancestor', '=', False)]"/>
                             <field name="name" string="Description" readonly="readonly_timesheet or status != 'draft'"/>
                             <field name="unit_amount" string="Hours" readonly="readonly_timesheet or status != 'draft'"/>

@@ -132,6 +132,16 @@ class AccountAnalyticLine(models.Model):
         if not (is_owner or is_assigned or is_pm):
             raise ValidationError("The submitter must be assigned to or authorized on the selected project.")
 
+    @api.model
+    def default_get(self, fields_list):
+        defaults = super().default_get(fields_list)
+        if 'employee_id' in fields_list and not defaults.get('employee_id'):
+            employee = self.env['hr.expense']._ensure_employee_for_user(self.env.user)
+            defaults['employee_id'] = employee.id
+        if 'user_id' in fields_list and not defaults.get('user_id'):
+            defaults['user_id'] = self.env.user.id
+        return defaults
+
     @api.model_create_multi
     def create(self, vals_list):
         allow_snapshot = self.env.context.get('_projectops_allow_snapshot_write')
@@ -227,6 +237,8 @@ class AccountAnalyticLine(models.Model):
                 raise ValidationError("Worklog hours must be strictly positive.")
             if not worklog.name or not worklog.name.strip():
                 raise ValidationError("Worklog description cannot be empty.")
+            if not worklog.task_id:
+                raise ValidationError("A task is required to submit a worklog.")
             if worklog.task_id and worklog.task_id.project_id != worklog.project_id:
                 raise ValidationError("The selected task must belong to the same project as the worklog.")
             if submitter:
