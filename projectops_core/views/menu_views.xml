@@ -127,6 +127,7 @@
         id="menu_projectops_financial_management"
         name="Financial Management"
         parent="menu_projectops_root"
+        groups="projectops_core.group_projectops_finance,projectops_core.group_projectops_manager"
         sequence="40"
     />
 
@@ -135,6 +136,7 @@
         name="Billing"
         parent="menu_projectops_financial_management"
         action="action_projectops_invoices"
+        groups="projectops_core.group_projectops_finance,projectops_core.group_projectops_manager"
         sequence="10"
     />
 
@@ -143,6 +145,7 @@
         name="Payments"
         parent="menu_projectops_financial_management"
         action="action_projectops_payments"
+        groups="projectops_core.group_projectops_finance,projectops_core.group_projectops_manager"
         sequence="20"
     />
 
@@ -150,6 +153,7 @@
         id="menu_projectops_financial_summary"
         name="Financial Summary"
         parent="menu_projectops_financial_management"
+        groups="projectops_core.group_projectops_finance,projectops_core.group_projectops_manager"
         sequence="30"
     />
 

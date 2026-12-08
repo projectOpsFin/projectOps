@@ -19,12 +19,18 @@ class ProjectProject(models.Model):
         tracking=True,
         help='Unique identifier for the project (auto-generated as PRJ-0001, PRJ-0002, ...).',
     )
+    def _domain_owner_user_id(self):
+        group = self.env.ref('projectops_core.group_projectops_project_manager', raise_if_not_found=False)
+        if group:
+            return [('share', '=', False), ('active', '=', True), ('all_group_ids', 'in', [group.id])]
+        return [('share', '=', False), ('active', '=', True)]
+
     customer_id = fields.Many2one(
         'res.partner',
         string='Customer',
         required=True,
         tracking=True,
-        domain="['|', ('company_id', '=?', company_id), ('company_id', '=', False)]",
+        domain="[('is_projectops_customer', '=', True), ('user_ids', 'not any', [('share', '=', False)]), '|', ('company_id', '=?', company_id), ('company_id', '=', False)]",
         help='Associated customer for this project.',
     )
     owner_user_id = fields.Many2one(
@@ -32,6 +38,7 @@ class ProjectProject(models.Model):
         string='Project Owner',
         required=True,
         default=lambda self: self.env.user,
+        domain=_domain_owner_user_id,
         tracking=True,
         help='Designated owner responsible for project oversight.',
     )
@@ -344,11 +351,39 @@ class ProjectProject(models.Model):
         'Cost budget must be non-negative.',
     )
 
+    def _validate_project_customer(self, customer):
+        if not customer:
+            raise ValidationError("Every project must have a customer.")
+        customer_sudo = customer.sudo()
+        if not customer_sudo.is_projectops_customer or any(not u.share for u in customer_sudo.user_ids):
+            raise ValidationError(
+                "The selected customer must be a registered ProjectOps customer and cannot be an internal user."
+            )
+
+    def _validate_project_owner(self, owner):
+        if not owner:
+            raise ValidationError("Every project must have a designated owner.")
+        owner_sudo = owner.sudo()
+        if (
+            owner_sudo.share
+            or (not owner_sudo.active and owner_sudo.id != 1)
+            or not owner_sudo.has_group('projectops_core.group_projectops_project_manager')
+        ):
+            raise ValidationError(
+                "The selected Project Manager must be an active internal user belonging to the Project Manager security group."
+            )
+
     def _validate_project_vals(self, vals, is_create=True):
         if is_create and not vals.get('customer_id') and not vals.get('partner_id'):
             raise ValidationError("Every project must have a customer.")
         if is_create and not vals.get('owner_user_id') and not vals.get('user_id'):
             raise ValidationError("Every project must have a designated owner.")
+        if 'customer_id' in vals or 'partner_id' in vals:
+            partner_id = vals.get('customer_id') if 'customer_id' in vals else vals.get('partner_id')
+            self._validate_project_customer(self.env['res.partner'].browse(partner_id) if partner_id else self.env['res.partner'])
+        if 'owner_user_id' in vals or 'user_id' in vals:
+            user_id = vals.get('owner_user_id') if 'owner_user_id' in vals else vals.get('user_id')
+            self._validate_project_owner(self.env['res.users'].browse(user_id) if user_id else self.env['res.users'])
         if 'project_code' in vals:
             code = vals.get('project_code')
             if not code or not str(code).strip():
@@ -782,18 +817,29 @@ class ProjectProject(models.Model):
     @api.constrains('customer_id')
     def _check_customer_required(self):
         for project in self:
-            if not project.customer_id:
-                raise ValidationError("Every project must have a customer.")
+            self._validate_project_customer(project.customer_id)
 
     @api.constrains('owner_user_id')
     def _check_owner_required(self):
         for project in self:
-            if not project.owner_user_id:
-                raise ValidationError("Every project must have a designated owner.")
+            self._validate_project_owner(project.owner_user_id)
 
     # Lifecycle workflow methods
     def action_activate(self):
+        is_ops = self.env.user.has_group('projectops_core.group_projectops_manager')
+        is_pm = self.env.user.has_group('projectops_core.group_projectops_project_manager')
+        if not self.env.su and not is_pm:
+            raise AccessError("Only an authorized Project Manager or Operations Manager can activate a project.")
         for project in self:
+            if not self.env.su and not is_ops:
+                is_owner = project.owner_user_id == self.env.user
+                is_assigned_mgr = bool(project.assignment_ids.filtered(
+                    lambda a: a.active and a.user_id == self.env.user and a.project_role == 'manager'
+                ))
+                if not (is_owner or is_assigned_mgr):
+                    raise AccessError(
+                        "Project Managers can only activate projects they own or actively manage."
+                    )
             if project.state != 'draft':
                 raise UserError("Only draft projects can be activated.")
             if not project.customer_id:

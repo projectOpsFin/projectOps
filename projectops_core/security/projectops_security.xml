@@ -69,18 +69,6 @@
             <field name="perm_unlink" eval="0"/>
         </record>
 
-        <!-- Project Manager Rule: can manage their projects, see assigned projects -->
-        <record id="rule_projectops_project_project_manager" model="ir.rule">
-            <field name="name">ProjectOps: Project Manager projects</field>
-            <field name="model_id" ref="project.model_project_project"/>
-            <field name="groups" eval="[(4, ref('group_projectops_project_manager'))]"/>
-            <field name="domain_force">[(1, '=', 1)]</field>
-            <field name="perm_read" eval="1"/>
-            <field name="perm_write" eval="1"/>
-            <field name="perm_create" eval="1"/>
-            <field name="perm_unlink" eval="0"/>
-        </record>
-
         <!-- Finance Rule: read-only access to all projects -->
         <record id="rule_projectops_project_finance" model="ir.rule">
             <field name="name">ProjectOps: Finance view all projects</field>
@@ -117,17 +105,6 @@
             <field name="perm_unlink" eval="0"/>
         </record>
 
-        <record id="rule_projectops_assignment_manager" model="ir.rule">
-            <field name="name">ProjectOps: Manager manage assignments</field>
-            <field name="model_id" ref="model_projectops_assignment"/>
-            <field name="groups" eval="[(4, ref('group_projectops_project_manager')), (4, ref('group_projectops_manager'))]"/>
-            <field name="domain_force">[(1, '=', 1)]</field>
-            <field name="perm_read" eval="1"/>
-            <field name="perm_write" eval="1"/>
-            <field name="perm_create" eval="1"/>
-            <field name="perm_unlink" eval="1"/>
-        </record>
-
         <!-- Milestone Rules -->
         <record id="rule_projectops_milestone_team_member" model="ir.rule">
             <field name="name">ProjectOps: Team Member view assigned project milestones</field>
@@ -149,17 +126,6 @@
             <field name="perm_write" eval="0"/>
             <field name="perm_create" eval="0"/>
             <field name="perm_unlink" eval="0"/>
-        </record>
-
-        <record id="rule_projectops_milestone_manager" model="ir.rule">
-            <field name="name">ProjectOps: Manager manage milestones</field>
-            <field name="model_id" ref="model_projectops_milestone"/>
-            <field name="groups" eval="[(4, ref('group_projectops_project_manager')), (4, ref('group_projectops_manager'))]"/>
-            <field name="domain_force">[(1, '=', 1)]</field>
-            <field name="perm_read" eval="1"/>
-            <field name="perm_write" eval="1"/>
-            <field name="perm_create" eval="1"/>
-            <field name="perm_unlink" eval="1"/>
         </record>
 
         <!-- Task Rules -->
@@ -196,10 +162,25 @@
             <field name="perm_unlink" eval="0"/>
         </record>
 
-        <record id="rule_projectops_task_manager" model="ir.rule">
-            <field name="name">ProjectOps: Manager manage tasks</field>
-            <field name="model_id" ref="project.model_project_task"/>
-            <field name="groups" eval="[(4, ref('group_projectops_project_manager')), (4, ref('group_projectops_manager'))]"/>
+    </data>
+    <data noupdate="0">
+
+        <!-- Project Manager / Ops Manager Project, Assignment, Milestone, Task Rules -->
+        <record id="rule_projectops_project_project_manager" model="ir.rule">
+            <field name="name">ProjectOps: Project Manager projects</field>
+            <field name="model_id" ref="project.model_project_project"/>
+            <field name="groups" eval="[(6, 0, [ref('group_projectops_project_manager')])]"/>
+            <field name="domain_force">['|', ('owner_user_id', '=', user.id), ('assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+
+        <record id="rule_projectops_assignment_manager" model="ir.rule">
+            <field name="name">ProjectOps: Operations Manager manage all assignments</field>
+            <field name="model_id" ref="model_projectops_assignment"/>
+            <field name="groups" eval="[(6, 0, [ref('group_projectops_manager')])]"/>
             <field name="domain_force">[(1, '=', 1)]</field>
             <field name="perm_read" eval="1"/>
             <field name="perm_write" eval="1"/>
@@ -207,15 +188,67 @@
             <field name="perm_unlink" eval="1"/>
         </record>
 
-    </data>
-    <data noupdate="0">
+        <record id="rule_projectops_assignment_project_manager" model="ir.rule">
+            <field name="name">ProjectOps: Project Manager manage assignments on managed projects</field>
+            <field name="model_id" ref="model_projectops_assignment"/>
+            <field name="groups" eval="[(6, 0, [ref('group_projectops_project_manager')])]"/>
+            <field name="domain_force">['|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
+
+        <record id="rule_projectops_milestone_manager" model="ir.rule">
+            <field name="name">ProjectOps: Operations Manager manage all milestones</field>
+            <field name="model_id" ref="model_projectops_milestone"/>
+            <field name="groups" eval="[(6, 0, [ref('group_projectops_manager')])]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
+
+        <record id="rule_projectops_milestone_project_manager" model="ir.rule">
+            <field name="name">ProjectOps: Project Manager manage milestones on managed projects</field>
+            <field name="model_id" ref="model_projectops_milestone"/>
+            <field name="groups" eval="[(6, 0, [ref('group_projectops_project_manager')])]"/>
+            <field name="domain_force">['|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
+
+        <record id="rule_projectops_task_manager" model="ir.rule">
+            <field name="name">ProjectOps: Operations Manager manage all tasks</field>
+            <field name="model_id" ref="project.model_project_task"/>
+            <field name="groups" eval="[(6, 0, [ref('group_projectops_manager')])]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
+
+        <record id="rule_projectops_task_project_manager" model="ir.rule">
+            <field name="name">ProjectOps: Project Manager manage tasks on managed projects</field>
+            <field name="model_id" ref="project.model_project_task"/>
+            <field name="groups" eval="[(6, 0, [ref('group_projectops_project_manager')])]"/>
+            <field name="domain_force">['|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
 
         <!-- Worklog Rules (account.analytic.line) -->
         <record id="rule_projectops_worklog_team_member_read" model="ir.rule">
             <field name="name">ProjectOps: Team Member read own worklogs on assigned projects</field>
             <field name="model_id" ref="analytic.model_account_analytic_line"/>
             <field name="groups" eval="[(4, ref('group_projectops_team_member'))]"/>
-            <field name="domain_force">[('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_manager') else ['|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_project_manager') else [('project_id', '!=', False), ('user_id', '=', user.id), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assigned_user_ids', 'in', [user.id])]</field>
+            <field name="domain_force">[('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_manager') else [('project_id', '!=', False), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assignment_ids', 'any', [('user_id', '=', user.id), ('project_role', '=', 'manager'), ('active', '=', True)])] if user.has_group('projectops_core.group_projectops_project_manager') else [('project_id', '!=', False), ('user_id', '=', user.id), '|', ('project_id.owner_user_id', '=', user.id), ('project_id.assigned_user_ids', 'in', [user.id])]</field>
             <field name="perm_read" eval="1"/>
             <field name="perm_write" eval="0"/>
             <field name="perm_create" eval="0"/>

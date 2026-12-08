@@ -261,7 +261,8 @@
                                invisible="context.get('default_project_id')"
                                readonly="context.get('default_project_id')"/>
                         <field name="excluded_user_ids" invisible="1"/>
-                        <field name="user_id" domain="[('id', 'not in', excluded_user_ids)]"/>
+                        <field name="required_group_id" invisible="1"/>
+                        <field name="user_id" domain="[('share', '=', False), ('active', '=', True), ('id', 'not in', excluded_user_ids), ('all_group_ids', 'in', [required_group_id])]"/>
                         <field name="project_role"/>
                         <field name="start_date" options="{'min_date': 'today'}"/>
                         <field name="end_date"
