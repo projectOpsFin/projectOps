@@ -215,8 +215,8 @@
                                groups="projectops_core.group_projectops_project_manager"
                                options="{'min_date': 'today'}"/>
                         <field name="deadline" groups="!projectops_core.group_projectops_project_manager" readonly="1"/>
-                        <field name="progress" string="Progress (%)"/>
-                        <field name="is_overdue" readonly="1"/>
+                        <field name="progress" string="Progress (%)" invisible="not id"/>
+                        <field name="is_overdue" readonly="1" invisible="not id"/>
                     </group>
                     <group>
                         <field name="description" placeholder="Task description..."/>

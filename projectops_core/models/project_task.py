@@ -50,7 +50,7 @@ class ProjectTask(models.Model):
         index=True,
         ondelete='set null',
         tracking=True,
-        domain="[('project_id', '=', project_id)]",
+        domain="[('project_id', '!=', False), ('project_id', '=', project_id)]",
         help='Optional milestone within the same project.',
     )
     assignee_user_id = fields.Many2one(
@@ -238,6 +238,11 @@ class ProjectTask(models.Model):
             synced['progress'] = 100.0
 
         return synced
+
+    @api.onchange('project_id')
+    def _onchange_project_id_clear_milestone(self):
+        if self.projectops_milestone_id and self.projectops_milestone_id.project_id != self.project_id:
+            self.projectops_milestone_id = False
 
     @api.onchange('status')
     def _onchange_status_progress(self):

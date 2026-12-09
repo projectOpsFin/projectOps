@@ -19,3 +19,4 @@ from . import test_payment_and_balance
 from . import test_step6_security
 from . import test_step7_reporting_and_health
 from . import test_part1_role_access_visibility
+from . import test_part2_tasks_milestones_completion

@@ -566,7 +566,7 @@ class ProjectProject(models.Model):
                 project.budget_utilization = 0.0
                 project.is_over_budget = False
 
-    @api.depends('task_ids.status', 'task_ids.active')
+    @api.depends('task_ids.status', 'task_ids.active', 'task_ids.progress')
     def _compute_project_progress(self):
         for project in self:
             active_tasks = project.task_ids.filtered(lambda t: t.active and t.status != 'cancelled')
@@ -578,7 +578,8 @@ class ProjectProject(models.Model):
             else:
                 completed_count = len(active_tasks.filtered(lambda t: t.status == 'done'))
                 project.completed_task_count = completed_count
-                project.progress = round((completed_count / total_count) * 100.0, 2)
+                total_progress = sum((100.0 if t.status == 'done' else (t.progress or 0.0)) for t in active_tasks)
+                project.progress = round(total_progress / total_count, 2)
 
     @api.depends('projectops_milestone_ids.due_date', 'projectops_milestone_ids.status')
     def _compute_overdue_milestones(self):
@@ -762,10 +763,17 @@ class ProjectProject(models.Model):
             elif 'date' in vals and 'end_date' not in vals:
                 vals['end_date'] = vals['date']
 
+            if vals.get('state') == 'completed':
+                raise UserError("Only in-progress projects can be marked as completed.")
+
         return super().create(vals_list)
 
     def write(self, vals):
         self._validate_project_vals(vals, is_create=False)
+        if vals.get('state') == 'completed':
+            to_complete = self.filtered(lambda p: p.state != 'completed')
+            if to_complete:
+                to_complete._validate_can_complete()
         if 'customer_id' in vals and 'partner_id' not in vals:
             vals['partner_id'] = vals['customer_id']
         elif 'partner_id' in vals and 'customer_id' not in vals:
@@ -848,7 +856,7 @@ class ProjectProject(models.Model):
                 raise UserError("An owner must be designated before activating the project.")
             project.state = 'in_progress'
 
-    def action_complete(self):
+    def _validate_can_complete(self):
         is_ops = self.env.user.has_group('projectops_core.group_projectops_manager')
         is_pm = self.env.user.has_group('projectops_core.group_projectops_project_manager')
         if not self.env.su and not is_pm:
@@ -867,12 +875,22 @@ class ProjectProject(models.Model):
             if project.state != 'in_progress':
                 raise UserError("Only in-progress projects can be marked as completed.")
 
-            open_tasks = project.task_ids.filtered(
-                lambda t: t.active and t.status not in ('done', 'cancelled')
+            incomplete_tasks = project.sudo().task_ids.filtered(lambda t: t.status != 'done')
+            incomplete_milestones = project.sudo().projectops_milestone_ids.filtered(
+                lambda m: m.status != 'completed'
             )
-            if open_tasks:
-                raise UserError(
-                    f"Cannot complete project while {len(open_tasks)} active task(s) are still open."
+            if incomplete_tasks and incomplete_milestones:
+                raise ValidationError(
+                    f"Cannot complete project while {len(incomplete_tasks)} task(s) are incomplete "
+                    f"and {len(incomplete_milestones)} milestone(s) are incomplete."
+                )
+            if incomplete_tasks:
+                raise ValidationError(
+                    f"Cannot complete project while {len(incomplete_tasks)} task(s) are incomplete."
+                )
+            if incomplete_milestones:
+                raise ValidationError(
+                    f"Cannot complete project while {len(incomplete_milestones)} milestone(s) are incomplete."
                 )
 
             pending_worklogs = project.sudo().worklog_ids.filtered(lambda w: w.status == 'submitted')
@@ -887,6 +905,9 @@ class ProjectProject(models.Model):
                     f"Cannot complete project while {len(pending_expenses)} submitted expense(s) await approval."
                 )
 
+    def action_complete(self):
+        self._validate_can_complete()
+        for project in self:
             project.state = 'completed'
 
     def action_reset_draft(self):
