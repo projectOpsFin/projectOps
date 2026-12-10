@@ -81,6 +81,13 @@ class ProjectopsPayment(models.Model):
         ):
             raise AccessError("Only Finance Officers or Operations Managers can record or modify payments.")
 
+    @api.constrains('payment_date')
+    def _check_payment_date_not_in_past(self):
+        today = fields.Date.context_today(self)
+        for payment in self:
+            if payment.payment_date and payment.payment_date < today:
+                raise ValidationError("Payment date cannot be earlier than today.")
+
     @api.constrains('amount', 'invoice_id')
     def _check_payment_amount_and_invoice(self):
         for payment in self:
@@ -113,6 +120,9 @@ class ProjectopsPayment(models.Model):
                 raise UserError("This invoice is already fully paid.")
             if vals.get('amount', 0.0) <= 0.0:
                 raise ValidationError("Payment amount must be strictly positive.")
+            payment_date = fields.Date.to_date(vals.get('payment_date')) or fields.Date.context_today(self)
+            if payment_date < fields.Date.context_today(self):
+                raise UserError("Payment date cannot be earlier than today.")
         payments = super().create(vals_list)
         payments.mapped('invoice_id')._sync_payment_status()
         return payments
@@ -123,6 +133,10 @@ class ProjectopsPayment(models.Model):
             raise UserError("Cannot reassign a payment to a different invoice.")
         if 'amount' in vals and vals['amount'] <= 0.0:
             raise ValidationError("Payment amount must be strictly positive.")
+        if 'payment_date' in vals:
+            payment_date = fields.Date.to_date(vals['payment_date']) or fields.Date.context_today(self)
+            if payment_date < fields.Date.context_today(self):
+                raise UserError("Payment date cannot be earlier than today.")
         invoices = self.mapped('invoice_id')
         res = super().write(vals)
         invoices._sync_payment_status()

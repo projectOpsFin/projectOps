@@ -6,7 +6,7 @@
             <div class="po_fin_header">
                 <div class="po_fin_header_left">
                     <h1 class="po_fin_title">Finance Overview</h1>
-                    <p class="po_fin_subtitle">Billing, payments and project financial visibility</p>
+                    <span class="po_role_pill is-solid mt-2">Finance Officer</span>
                 </div>
                 <div class="po_fin_header_actions">
                     <div class="po_period_select_wrap">

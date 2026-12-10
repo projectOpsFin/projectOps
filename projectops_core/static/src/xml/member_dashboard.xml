@@ -14,8 +14,7 @@
             </t>
             <t t-elif="state.data">
                 <!-- Header -->
-                <div class="tm_header">
-                    <h1 class="tm_page_title">My Workspace</h1>
+                <div class="tm_header is_date_only">
                     <div class="tm_date_label">
                         <span class="fa fa-calendar-o me-2" aria-hidden="true"/>
                         <t t-esc="state.data.today_label"/>
@@ -27,7 +26,7 @@
                     <div class="tm_avatar" t-esc="userInitial"/>
                     <div>
                         <h2 class="tm_greeting_title" t-esc="greetingLine"/>
-                        <p class="tm_greeting_subtitle">Here's what's happening with your assigned work.</p>
+                        <span class="po_role_pill is-solid mt-1">Team Member</span>
                     </div>
                 </div>
 

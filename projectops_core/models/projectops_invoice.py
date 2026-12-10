@@ -164,7 +164,7 @@ class ProjectopsInvoice(models.Model):
         )
         active_excluded = excluded.filtered(lambda invoice: invoice.status in ('issued', 'partially_paid', 'paid'))
         if active_excluded:
-            billed -= sum(active_excluded.mapped('amount'))
+            billed -= sum(active_excluded.mapped('amount')) # pyright: ignore[reportCallIssue]
         # Draft invoices do not contribute to the project's billed rollup yet,
         # but reserve capacity so separate drafts cannot overbook the contract.
         draft_reserved = project.invoice_ids.filtered(
@@ -219,7 +219,7 @@ class ProjectopsInvoice(models.Model):
     def _compute_payment_totals(self):
         for invoice in self:
             currency = invoice.currency_id or invoice.company_id.currency_id or self.env.company.currency_id
-            paid = sum(invoice.payment_ids.mapped('amount'))
+            paid = sum(invoice.payment_ids.mapped('amount')) # pyright: ignore[reportCallIssue]
             balance = (invoice.amount or 0.0) - paid
             if currency:
                 paid = currency.round(paid)

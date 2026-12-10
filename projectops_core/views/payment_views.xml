@@ -58,7 +58,7 @@
                             <field name="amount" widget="monetary"
                                    options="{'currency_field': 'currency_id'}"/>
                             <field name="currency_id" readonly="1"/>
-                            <field name="payment_date"/>
+                            <field name="payment_date" options="{'min_date': 'today'}"/>
                         </group>
                     </group>
                     <group string="Notes">

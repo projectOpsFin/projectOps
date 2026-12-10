@@ -45,6 +45,10 @@
     border-bottom: 1px solid var(--tm-border);
 }
 
+.tm_header.is_date_only {
+    justify-content: flex-end;
+}
+
 .tm_page_title {
     margin: 0;
     font-size: 20px;

@@ -36,6 +36,8 @@
     ],
     'assets': {
         'web.assets_backend': [
+            'projectops_core/static/src/js/role_company_label.js',
+            'projectops_core/static/src/xml/role_company_label.xml',
             'projectops_core/static/src/js/assignment_end_date_field.js',
             'projectops_core/static/src/xml/form_status_indicator.xml',
             'projectops_core/static/src/scss/owner_dashboard.scss',

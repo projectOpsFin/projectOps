@@ -22,7 +22,6 @@
                         <div class="po_hero_copy">
                             <span class="po_role_pill">Owner / Operations Manager</span>
                             <h1 class="po_hero_title" t-esc="greetingText"/>
-                            <p class="po_hero_subtitle">Here's your business overview.</p>
                         </div>
                     </div>
                     <div class="po_hero_right">

@@ -517,11 +517,11 @@ class ProjectProject(models.Model):
             contract_value = project.contract_value or 0.0
             # Draft invoices reserve contract capacity (see invoice creation
             # validation), so remaining billable value must subtract them too.
-            draft_reserved = sum(
+            draft_reserved = sum( 
                 project.sudo().invoice_ids.filtered(
                     lambda invoice: invoice.status == 'draft'
                 ).mapped('amount')
-            )
+            ) # pyright: ignore[reportCallIssue]
             if currency:
                 draft_reserved = currency.round(draft_reserved)
             remaining_billable = contract_value - (project.total_billed_amount or 0.0) - draft_reserved
