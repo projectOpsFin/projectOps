@@ -52,6 +52,14 @@ class ProjectopsAssignment(models.Model):
         string='Assignment End',
         tracking=True,
     )
+    project_start_date = fields.Date(
+        related='project_id.start_date',
+        string='Project Start Date',
+    )
+    project_end_date = fields.Date(
+        related='project_id.end_date',
+        string='Project End Date',
+    )
     active = fields.Boolean(
         string='Active',
         default=True,
@@ -128,9 +136,13 @@ class ProjectopsAssignment(models.Model):
         for record in self:
             self._validate_assignment_user_role(record.user_id, record.project_role)
 
-    @api.constrains('start_date', 'end_date')
+    @api.constrains('project_id', 'start_date', 'end_date')
     def _check_assignment_dates(self):
         for record in self:
+            if record.project_id.start_date and record.start_date and record.start_date < record.project_id.start_date:
+                raise ValidationError("The assignment start date cannot be earlier than the project start date.")
+            if record.project_id.end_date and record.end_date and record.end_date > record.project_id.end_date:
+                raise ValidationError("The assignment end date cannot be later than the project end date.")
             if record.start_date and record.end_date and record.end_date < record.start_date:
                 raise ValidationError("The assignment end date cannot be earlier than its start date.")
 

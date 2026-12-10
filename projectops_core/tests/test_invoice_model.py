@@ -82,6 +82,52 @@ class TestInvoiceModel(TransactionCase):
                 'due_date': today - timedelta(days=1),
             })
 
+    def test_invoice_dates_reject_past_values_on_create_and_change(self):
+        today = fields.Date.context_today(self)
+        Invoice = self.env['projectops.invoice'].with_user(self.user_finance)
+        for invoice_number, dates in (
+            ('INV-PAST-ISSUE', {'issue_date': today - timedelta(days=1), 'due_date': today}),
+            ('INV-PAST-DUE', {'issue_date': today, 'due_date': today - timedelta(days=1)}),
+        ):
+            with self.subTest(invoice_number=invoice_number), self.assertRaises(ValidationError):
+                Invoice.create({
+                    'project_id': self.project.id,
+                    'invoice_number': invoice_number,
+                    'amount': 100.0,
+                    **dates,
+                })
+
+        invoice = Invoice.create({
+            'project_id': self.project.id,
+            'invoice_number': 'INV-DATE-CHANGE',
+            'amount': 100.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=1),
+        })
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            invoice.write({'due_date': today - timedelta(days=1)})
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            invoice.write({'issue_date': today - timedelta(days=1)})
+
+    def test_past_invoice_dates_do_not_block_unrelated_updates(self):
+        today = fields.Date.context_today(self)
+        invoice = self.env['projectops.invoice'].with_user(self.user_finance).create({
+            'project_id': self.project.id,
+            'invoice_number': 'INV-OLD-DATES-UPDATE',
+            'amount': 100.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=1),
+        })
+        past = today - timedelta(days=30)
+        # Seed a naturally aged record directly, as if dates aged after creation.
+        self.env.cr.execute(
+            "UPDATE projectops_invoice SET issue_date = %s, due_date = %s WHERE id = %s",
+            (past, past, invoice.id),
+        )
+        invoice.invalidate_recordset(['issue_date', 'due_date'])
+        invoice.write({'notes': 'Payment follow up'})
+        self.assertEqual(invoice.notes, 'Payment follow up')
+
     def test_03_invoice_currency_must_match_project(self):
         today = fields.Date.context_today(self)
         other_currency = self.env['res.currency'].with_context(active_test=False).search([

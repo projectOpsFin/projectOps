@@ -90,13 +90,13 @@
                             <field name="amount" widget="monetary"
                                    options="{'currency_field': 'currency_id'}"
                                    readonly="status in ['paid', 'cancelled']"/>
-                            <field name="issue_date"/>
-                            <field name="due_date"/>
+                            <field name="issue_date" options="{'min_date': 'today'}"/>
+                            <field name="due_date" options="{'min_date': 'issue_date'}"/>
                             <field name="paid_amount" widget="monetary"
                                    options="{'currency_field': 'currency_id'}" readonly="1"/>
                             <field name="outstanding_balance" widget="monetary"
                                    options="{'currency_field': 'currency_id'}" readonly="1"/>
-                            <field name="is_overdue" string="Overdue" readonly="1"/>
+                            <field name="is_overdue" string="Overdue" readonly="1" invisible="not id"/>
                         </group>
                     </group>
                     <group string="Notes">

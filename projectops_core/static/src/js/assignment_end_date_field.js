@@ -8,17 +8,28 @@ export class ProjectopsDynamicMinDateField extends DateTimeField {
     static props = {
         ...DateTimeField.props,
         minDateField: { type: String, optional: true },
+        additionalMinDateField: { type: String, optional: true },
+        maxDateField: { type: String, optional: true },
+        additionalMaxDateField: { type: String, optional: true },
     };
 
     parseLimitDate(value) {
-        if (this.props.minDateField) {
-            const refDate = this.props.record.data[this.props.minDateField];
-            if (refDate) {
-                const todayDt = today();
-                return refDate > todayDt ? refDate : todayDt;
+        if (value === this.props.maxDate && this.props.maxDateField) {
+            const maxDates = [this.props.maxDateField, this.props.additionalMaxDateField]
+                .map((fieldName) => fieldName && this.props.record.data[fieldName])
+                .filter(Boolean);
+            return maxDates.length ? maxDates.reduce((earlier, date) => date < earlier ? date : earlier) : null;
+        }
+        const todayDt = today();
+        let minDate = todayDt;
+        for (const fieldName of [this.props.minDateField, this.props.additionalMinDateField]) {
+            const refDate = fieldName && this.props.record.data[fieldName];
+            if (refDate && refDate > minDate) {
+                minDate = refDate;
             }
         }
-        return super.parseLimitDate(value);
+        const defaultMinDate = super.parseLimitDate(value);
+        return defaultMinDate && defaultMinDate > minDate ? defaultMinDate : minDate;
     }
 }
 
@@ -28,6 +39,9 @@ export const projectopsDynamicMinDateField = {
     extractProps: (fieldInfo, dynamicInfo) => ({
         ...dateField.extractProps(fieldInfo, dynamicInfo),
         minDateField: fieldInfo.options.min_date_field,
+        additionalMinDateField: fieldInfo.options.additional_min_date_field,
+        maxDateField: fieldInfo.options.max_date_field,
+        additionalMaxDateField: fieldInfo.options.additional_max_date_field,
     }),
 };
 

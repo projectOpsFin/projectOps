@@ -53,6 +53,9 @@ class ProjectTask(models.Model):
         domain="[('project_id', '!=', False), ('project_id', '=', project_id)]",
         help='Optional milestone within the same project.',
     )
+    projectops_project_start_date = fields.Date(related='project_id.start_date')
+    projectops_project_end_date = fields.Date(related='project_id.end_date')
+    projectops_milestone_due_date = fields.Date(related='projectops_milestone_id.due_date')
     assignee_user_id = fields.Many2one(
         'res.users',
         string='Assignee',

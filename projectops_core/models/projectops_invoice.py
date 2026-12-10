@@ -247,6 +247,11 @@ class ProjectopsInvoice(models.Model):
             vals['currency_id'] = project_currency.id
             issue_date = vals.get('issue_date') or fields.Date.context_today(self)
             due_date = vals.get('due_date')
+            today = fields.Date.context_today(self)
+            if issue_date and issue_date < today:
+                raise ValidationError("Invoice issue date cannot be earlier than today.")
+            if due_date and due_date < today:
+                raise ValidationError("Invoice due date cannot be earlier than today.")
             if issue_date and due_date and str(due_date) < str(issue_date):
                 raise ValidationError("Invoice due date cannot be earlier than the issue date.")
         return super().create(vals_list)
@@ -288,6 +293,11 @@ class ProjectopsInvoice(models.Model):
 
             issue_date = vals.get('issue_date', invoice.issue_date)
             due_date = vals.get('due_date', invoice.due_date)
+            today = fields.Date.context_today(self)
+            if 'issue_date' in vals and issue_date and issue_date < today:
+                raise ValidationError("Invoice issue date cannot be earlier than today.")
+            if 'due_date' in vals and due_date and due_date < today:
+                raise ValidationError("Invoice due date cannot be earlier than today.")
             if issue_date and due_date and str(due_date) < str(issue_date):
                 raise ValidationError("Invoice due date cannot be earlier than the issue date.")
         if 'invoice_number' in vals and vals['invoice_number']:
