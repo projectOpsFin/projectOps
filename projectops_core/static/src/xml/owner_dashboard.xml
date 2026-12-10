@@ -13,23 +13,8 @@
                 </div>
             </t>
             <t t-elif="state.data">
-                <!-- Hero Greeting Banner -->
-                <div class="po_hero_banner">
-                    <div class="po_hero_left">
-                        <div class="po_hero_icon">
-                            <span class="fa fa-line-chart" aria-hidden="true"/>
-                        </div>
-                        <div class="po_hero_copy">
-                            <span class="po_role_pill">Owner / Operations Manager</span>
-                            <h1 class="po_hero_title" t-esc="greetingText"/>
-                        </div>
-                    </div>
-                    <div class="po_hero_right">
-                        <span class="po_date_badge">
-                            <span class="fa fa-calendar-o me-2" aria-hidden="true"/>
-                            <t t-esc="state.data.today_label"/>
-                        </span>
-                    </div>
+                <div class="po_landing_header">
+                    <h1 class="po_hero_title" t-esc="greetingPrefix + ', ' + firstName"/>
                 </div>
 
                 <!-- 4 KPI Cards -->

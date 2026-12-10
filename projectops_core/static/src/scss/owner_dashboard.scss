@@ -53,6 +53,21 @@
     gap: 16px;
 }
 
+.po_landing_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 4px 0 14px;
+    border-bottom: 1px solid var(--po-border);
+}
+
+.po_landing_date {
+    color: var(--po-text-muted);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
 /* Hero Banner */
 .po_hero_banner {
     background: linear-gradient(115deg, #1d4ed8 0%, #2563eb 52%, #0ea5e9 100%);
@@ -130,7 +145,7 @@
     margin: 0;
     font-size: 24px;
     font-weight: 700;
-    color: #ffffff;
+    color: var(--po-text-primary);
     line-height: 1.2;
 }
 

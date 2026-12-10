@@ -16,6 +16,25 @@
     gap: 12px;
 }
 
+.po_fin_landing_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 4px 0 14px;
+    border-bottom: 1px solid var(--po-border, #e6ebf2);
+}
+
+.po_fin_landing_header .po_fin_title {
+    font-size: 24px;
+}
+
+.po_fin_landing_header .po_landing_date {
+    color: #64748b;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
 .po_fin_title {
     margin: 0;
     font-size: 22px;

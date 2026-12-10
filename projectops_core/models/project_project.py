@@ -1138,6 +1138,7 @@ class ProjectProject(models.Model):
 
         return {
             **portfolio,
+            'user_name': self.env.user.name,
             'today_label': f"{today.strftime('%b')} {today.day}, {today.year}",
             'active_projects_count': portfolio.get('by_state', {}).get('in_progress', 0),
             'overdue_tasks_count': overdue_tasks_count,
@@ -1432,6 +1433,8 @@ class ProjectProject(models.Model):
 
         return {
             'period': period,
+            'user_name': self.env.user.name,
+            'today_label': f"{today.strftime('%A')}, {today.day} {today.strftime('%B %Y')}",
             'currency_id': target_currency.id if target_currency else False,
             'total_invoiced': total_invoiced,
             'payments_received': payments_received,

@@ -53,6 +53,15 @@ export class MemberDashboard extends Component {
         return `${prefix}, ${name}`;
     }
 
+    get greetingPrefix() {
+        const hour = new Date().getHours();
+        return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    }
+
+    get firstName() {
+        return (this.state.data?.user_name || "there").trim().split(/\s+/)[0];
+    }
+
     get userInitial() {
         const name = (this.state.data?.user_name || "U").trim();
         return name ? name[0].toUpperCase() : "U";

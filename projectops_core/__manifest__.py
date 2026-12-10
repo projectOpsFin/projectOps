@@ -36,6 +36,7 @@
     ],
     'assets': {
         'web.assets_backend': [
+            'projectops_core/static/src/js/remove_activity_clock.js',
             'projectops_core/static/src/js/role_company_label.js',
             'projectops_core/static/src/xml/role_company_label.xml',
             'projectops_core/static/src/js/assignment_end_date_field.js',

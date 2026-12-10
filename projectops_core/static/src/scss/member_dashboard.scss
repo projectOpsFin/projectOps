@@ -49,6 +49,15 @@
     justify-content: flex-end;
 }
 
+.tm_landing_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--tm-border);
+}
+
 .tm_page_title {
     margin: 0;
     font-size: 20px;

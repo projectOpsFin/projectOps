@@ -15,9 +15,8 @@
             <t t-elif="state.data">
                 <!-- Header -->
                 <div class="pm_header">
-                    <div>
-                        <h1 class="pm_title" t-esc="greetingPrefix + ', ' + state.data.user_name"/>
-                        <span class="po_role_pill is-solid mt-2">Project Manager</span>
+                    <div class="pm_landing_identity">
+                        <h1 class="pm_title" t-esc="greetingPrefix + ', ' + firstName"/>
                     </div>
                     <div class="pm_header_actions">
                         <button type="button" class="btn btn-primary pm_btn_primary" t-on-click="newProject">
