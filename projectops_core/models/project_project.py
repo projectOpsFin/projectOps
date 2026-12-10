@@ -461,6 +461,8 @@ class ProjectProject(models.Model):
         'invoice_ids.paid_amount',
         'invoice_ids.currency_id',
         'invoice_ids.issue_date',
+        'invoice_ids.payment_ids.amount',
+        'invoice_ids.payment_ids.currency_id',
     )
     def _compute_billing_metrics(self):
         today = fields.Date.context_today(self)
@@ -476,7 +478,10 @@ class ProjectProject(models.Model):
             for inv in active_invoices:
                 inv_currency = inv.currency_id or target_currency
                 inv_amount = inv.amount or 0.0
-                inv_paid = inv.paid_amount or 0.0
+                # Amount actually received is the sum of recorded payments;
+                # derive it from the payments themselves so eligibility
+                # always reflects current payment information.
+                inv_paid = sum(inv.payment_ids.mapped('amount'))
                 if target_currency and inv_currency and inv_currency != target_currency:
                     conv_date = inv.issue_date or today
                     inv_amount = inv_currency._convert(inv_amount, target_currency, company, conv_date)
@@ -495,23 +500,50 @@ class ProjectProject(models.Model):
             project.total_paid_amount = paid
             project.outstanding_billing_balance = balance
 
-    @api.depends('contract_value', 'total_billed_amount', 'total_paid_amount', 'currency_id', 'company_id')
+    @api.depends(
+        'contract_value',
+        'total_billed_amount',
+        'total_paid_amount',
+        'currency_id',
+        'company_id',
+        'invoice_ids.status',
+        'invoice_ids.amount',
+        'invoice_ids.currency_id',
+    )
     def _compute_invoice_creation_eligible(self):
         for project in self:
             currency = project.currency_id or project.company_id.currency_id or self.env.company.currency_id
             precision = currency.rounding if currency else 0.01
+            contract_value = project.contract_value or 0.0
+            # Draft invoices reserve contract capacity (see invoice creation
+            # validation), so remaining billable value must subtract them too.
+            draft_reserved = sum(
+                project.sudo().invoice_ids.filtered(
+                    lambda invoice: invoice.status == 'draft'
+                ).mapped('amount')
+            )
+            if currency:
+                draft_reserved = currency.round(draft_reserved)
+            remaining_billable = contract_value - (project.total_billed_amount or 0.0) - draft_reserved
+            if currency:
+                remaining_billable = currency.round(remaining_billable)
             project.invoice_creation_eligible = bool(
-                float_compare(project.contract_value or 0.0, 0.0, precision_rounding=precision) > 0
+                float_compare(contract_value, 0.0, precision_rounding=precision) > 0
                 and float_compare(
                     project.total_billed_amount or 0.0,
-                    project.contract_value or 0.0,
+                    contract_value,
                     precision_rounding=precision,
                 ) < 0
                 and float_compare(
                     project.total_paid_amount or 0.0,
-                    project.contract_value or 0.0,
+                    contract_value,
                     precision_rounding=precision,
                 ) < 0
+                and float_compare(
+                    remaining_billable,
+                    0.0,
+                    precision_rounding=precision,
+                ) > 0
             )
 
     def _search_invoice_creation_eligible(self, operator, value):
@@ -520,6 +552,7 @@ class ProjectProject(models.Model):
         want_eligible = (operator == '=' and value) or (operator == '!=' and not value)
         projects = self.sudo().search([])
         projects._compute_billing_metrics()
+        projects.invalidate_recordset(['invoice_creation_eligible'])
         eligible_ids = projects.filtered(lambda project: project.invoice_creation_eligible).ids
         if want_eligible:
             return [('id', 'in', eligible_ids)]

@@ -321,6 +321,7 @@ class ProjectopsInvoice(models.Model):
         vals = dict(vals)
         capacity_changes = 'amount' in vals or 'project_id' in vals
         target_amounts_by_project = {}
+        paid_check_project_ids = set()
         for invoice in self:
             if 'project_id' in vals and vals['project_id'] != invoice.project_id.id and invoice.payment_ids:
                 raise UserError("An invoice with recorded payments cannot be reassigned to another project.")
@@ -354,6 +355,11 @@ class ProjectopsInvoice(models.Model):
                 target_project = self.env['project.project'].sudo().browse(
                     vals.get('project_id', invoice.project_id.id)
                 ).exists()
+                if 'project_id' in vals and vals['project_id'] != invoice.project_id.id:
+                    # Reassigning to another project must enforce that the
+                    # target has not already been paid up to its contract
+                    # value, even if its billed amount is still below it.
+                    paid_check_project_ids.add(target_project.id)
                 target_amount = vals.get('amount', invoice.amount)
                 target_amounts_by_project[target_project.id] = (
                     target_amounts_by_project.get(target_project.id, 0.0) + target_amount
@@ -375,6 +381,7 @@ class ProjectopsInvoice(models.Model):
                 0.0,
                 excluded_invoice_ids=self.ids,
                 reserved_amount=target_amount,
+                check_paid_capacity=project_id in paid_check_project_ids,
             )
         if 'invoice_number' in vals and vals['invoice_number']:
             vals['invoice_number'] = vals['invoice_number'].strip()
@@ -419,6 +426,12 @@ class ProjectopsInvoice(models.Model):
         for invoice in self:
             if invoice.status != 'draft':
                 raise UserError("Only draft invoices can be issued.")
+            self._validate_project_invoice_capacity(
+                invoice.project_id,
+                invoice.amount or 0.0,
+                excluded_invoice_ids=invoice.ids,
+                check_paid_capacity=True,
+            )
             invoice._write_status('issued')
 
     def action_cancel(self):

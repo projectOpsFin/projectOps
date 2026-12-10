@@ -184,6 +184,84 @@ class TestInvoiceModel(TransactionCase):
                 'due_date': today + timedelta(days=10),
             })
 
+    def test_invoice_eligibility_paid_over_billed_and_draft_reservation(self):
+        today = fields.Date.context_today(self)
+        Invoice = self.env['projectops.invoice'].with_user(self.user_finance)
+        Project = self.env['project.project'].with_user(self.user_pm)
+
+        def make_project(code, contract):
+            return Project.create({
+                'project_code': code,
+                'name': code,
+                'customer_id': self.customer.id,
+                'owner_user_id': self.user_pm.id,
+                'contract_value': contract,
+                'cost_budget': contract / 2,
+            })
+
+        def make_invoice(project, number, amount):
+            return Invoice.create({
+                'project_id': project.id,
+                'invoice_number': number,
+                'amount': amount,
+                'issue_date': today,
+                'due_date': today + timedelta(days=10),
+            })
+
+        def eligible(project):
+            project.invalidate_recordset(['total_billed_amount', 'total_paid_amount', 'invoice_creation_eligible'])
+            found = self.env['project.project'].search([
+                ('id', '=', project.id),
+                ('invoice_creation_eligible', '=', True),
+            ])
+            return bool(found) and project.invoice_creation_eligible
+
+        # Scenario A: billed = paid = 60k of 100k -> still eligible.
+        project_a = make_project('PRJ-INV-A', 100000.0)
+        inv_a = make_invoice(project_a, 'INV-ELIG-A', 60000.0)
+        inv_a.action_issue()
+        inv_a.action_register_payment(60000.0)
+        self.assertTrue(eligible(project_a))
+
+        # A draft reserving the remaining 40k leaves no billable capacity.
+        draft = make_invoice(project_a, 'INV-ELIG-A-DRAFT', 40000.0)
+        self.assertFalse(eligible(project_a))
+        draft.unlink()
+        self.assertTrue(eligible(project_a))
+
+        # Scenario C: paid reaches contract while billed stays below it.
+        # Payments cannot exceed an invoice through the ORM, so seed the
+        # received amount directly, as imported/legacy data could arrive.
+        project_c = make_project('PRJ-INV-C', 100000.0)
+        inv_c = make_invoice(project_c, 'INV-ELIG-C', 80000.0)
+        inv_c.action_issue()
+        payment_c = inv_c.action_register_payment(80000.0)
+        self.env.cr.execute(
+            "UPDATE projectops_payment SET amount = %s WHERE id = %s",
+            (100000.0, payment_c.id),
+        )
+        inv_c.invalidate_recordset(['paid_amount', 'outstanding_balance'])
+        payment_c.invalidate_recordset(['amount'])
+        self.env['projectops.invoice'].browse(inv_c.id).invalidate_recordset(['paid_amount'])
+        self.env['projectops.payment'].browse(payment_c.id).invalidate_recordset(['amount'])
+        self.assertFalse(eligible(project_c))
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            make_invoice(project_c, 'INV-ELIG-C-REJECTED', 1000.0)
+
+        # Reassigning an existing draft to the fully paid project is also
+        # rejected in the backend, bypassing the form domain.
+        movable = make_invoice(project_a, 'INV-ELIG-MOVE', 1000.0)
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            movable.write({'project_id': project_c.id})
+        self.assertEqual(movable.project_id, project_a)
+
+        # Scenario B: billed = paid = contract -> not eligible.
+        movable.unlink()
+        inv_b2 = make_invoice(project_a, 'INV-ELIG-B2', 40000.0)
+        inv_b2.action_issue()
+        inv_b2.action_register_payment(40000.0)
+        self.assertFalse(eligible(project_a))
+
     def test_invoice_dates_reject_past_values_on_create_and_change(self):
         today = fields.Date.context_today(self)
         Invoice = self.env['projectops.invoice'].with_user(self.user_finance)
