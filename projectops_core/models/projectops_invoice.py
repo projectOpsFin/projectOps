@@ -151,6 +151,54 @@ class ProjectopsInvoice(models.Model):
         ):
             raise AccessError("Only Finance Officers or Operations Managers can manage billing records.")
 
+    @api.model
+    def _validate_project_invoice_capacity(
+        self, project, amount, excluded_invoice_ids=(), reserved_amount=0.0, check_paid_capacity=False
+    ):
+        """Validate an invoice against the project's existing billing aggregation."""
+        project = project.sudo()
+        project._compute_billing_metrics()
+        billed = project.total_billed_amount or 0.0
+        excluded = self.browse(excluded_invoice_ids).sudo().filtered(
+            lambda invoice: invoice.project_id == project
+        )
+        active_excluded = excluded.filtered(lambda invoice: invoice.status in ('issued', 'partially_paid', 'paid'))
+        if active_excluded:
+            billed -= sum(active_excluded.mapped('amount'))
+        # Draft invoices do not contribute to the project's billed rollup yet,
+        # but reserve capacity so separate drafts cannot overbook the contract.
+        draft_reserved = project.invoice_ids.filtered(
+            lambda invoice: invoice.status == 'draft' and invoice.id not in excluded.ids
+        )
+        billed += sum(draft_reserved.mapped('amount'))
+        currency = project.currency_id or project.company_id.currency_id or self.env.company.currency_id
+        if check_paid_capacity and currency and float_compare(
+            project.total_paid_amount or 0.0,
+            project.contract_value or 0.0,
+            precision_rounding=currency.rounding,
+        ) >= 0:
+            raise ValidationError(
+                "This project has already received payments equal to or greater than its contract value."
+            )
+        if check_paid_capacity and not currency and (project.total_paid_amount or 0.0) >= (project.contract_value or 0.0):
+            raise ValidationError(
+                "This project has already received payments equal to or greater than its contract value."
+            )
+        if currency:
+            billed = currency.round(billed)
+            requested = currency.round(amount + reserved_amount)
+            remaining = currency.round((project.contract_value or 0.0) - billed)
+            exceeds = float_compare(requested, remaining, precision_rounding=currency.rounding) > 0
+        else:
+            requested = amount + reserved_amount
+            remaining = (project.contract_value or 0.0) - billed
+            exceeds = requested > remaining
+        if exceeds:
+            raise ValidationError(
+                "The invoice amount exceeds the project's remaining contract value. "
+                f"Remaining billable value: {remaining:.2f}."
+            )
+
     @api.depends('project_id', 'project_id.currency_id', 'project_id.company_id')
     def _compute_currency_id(self):
         default_currency = self.env.company.currency_id
@@ -228,6 +276,7 @@ class ProjectopsInvoice(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         self._check_billing_manager_role()
+        reserved_by_project = {}
         for vals in vals_list:
             if vals.get('status', 'draft') != 'draft':
                 raise UserError("New invoices must start in draft.")
@@ -245,14 +294,22 @@ class ProjectopsInvoice(models.Model):
             if supplied_currency_id and supplied_currency_id != project_currency.id:
                 raise ValidationError("Invoice currency must match the related project's currency.")
             vals['currency_id'] = project_currency.id
-            issue_date = vals.get('issue_date') or fields.Date.context_today(self)
-            due_date = vals.get('due_date')
+            requested_amount = vals.get('amount', 0.0)
+            self._validate_project_invoice_capacity(
+                project,
+                requested_amount,
+                reserved_amount=reserved_by_project.get(project.id, 0.0),
+                check_paid_capacity=True,
+            )
+            reserved_by_project[project.id] = reserved_by_project.get(project.id, 0.0) + requested_amount
+            issue_date = fields.Date.to_date(vals.get('issue_date')) or fields.Date.context_today(self)
+            due_date = fields.Date.to_date(vals.get('due_date'))
             today = fields.Date.context_today(self)
             if issue_date and issue_date < today:
                 raise ValidationError("Invoice issue date cannot be earlier than today.")
             if due_date and due_date < today:
                 raise ValidationError("Invoice due date cannot be earlier than today.")
-            if issue_date and due_date and str(due_date) < str(issue_date):
+            if issue_date and due_date and due_date < issue_date:
                 raise ValidationError("Invoice due date cannot be earlier than the issue date.")
         return super().create(vals_list)
 
@@ -262,6 +319,8 @@ class ProjectopsInvoice(models.Model):
             raise UserError("Invoice status can only be changed through the approved lifecycle actions.")
 
         vals = dict(vals)
+        capacity_changes = 'amount' in vals or 'project_id' in vals
+        target_amounts_by_project = {}
         for invoice in self:
             if 'project_id' in vals and vals['project_id'] != invoice.project_id.id and invoice.payment_ids:
                 raise UserError("An invoice with recorded payments cannot be reassigned to another project.")
@@ -291,15 +350,32 @@ class ProjectopsInvoice(models.Model):
                 if supplied_currency_id and supplied_currency_id != project_currency.id:
                     raise ValidationError("Invoice currency must match the related project's currency.")
 
-            issue_date = vals.get('issue_date', invoice.issue_date)
-            due_date = vals.get('due_date', invoice.due_date)
+            if capacity_changes:
+                target_project = self.env['project.project'].sudo().browse(
+                    vals.get('project_id', invoice.project_id.id)
+                ).exists()
+                target_amount = vals.get('amount', invoice.amount)
+                target_amounts_by_project[target_project.id] = (
+                    target_amounts_by_project.get(target_project.id, 0.0) + target_amount
+                )
+
+            issue_date = fields.Date.to_date(vals.get('issue_date', invoice.issue_date))
+            due_date = fields.Date.to_date(vals.get('due_date', invoice.due_date))
             today = fields.Date.context_today(self)
             if 'issue_date' in vals and issue_date and issue_date < today:
                 raise ValidationError("Invoice issue date cannot be earlier than today.")
             if 'due_date' in vals and due_date and due_date < today:
                 raise ValidationError("Invoice due date cannot be earlier than today.")
-            if issue_date and due_date and str(due_date) < str(issue_date):
+            if issue_date and due_date and due_date < issue_date:
                 raise ValidationError("Invoice due date cannot be earlier than the issue date.")
+        for project_id, target_amount in target_amounts_by_project.items():
+            project = self.env['project.project'].sudo().browse(project_id)
+            self._validate_project_invoice_capacity(
+                project,
+                0.0,
+                excluded_invoice_ids=self.ids,
+                reserved_amount=target_amount,
+            )
         if 'invoice_number' in vals and vals['invoice_number']:
             vals['invoice_number'] = vals['invoice_number'].strip()
         res = super().write(vals)

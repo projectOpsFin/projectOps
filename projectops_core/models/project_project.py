@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tools import float_compare
 
 
 class ProjectProject(models.Model):
@@ -288,6 +289,14 @@ class ProjectProject(models.Model):
         groups='projectops_core.group_projectops_project_manager,projectops_core.group_projectops_finance',
         help='Total customer payments received across active project invoices.',
     )
+    invoice_creation_eligible = fields.Boolean(
+        string='Eligible for Invoice Creation',
+        compute='_compute_invoice_creation_eligible',
+        compute_sudo=True,
+        search='_search_invoice_creation_eligible',
+        groups='projectops_core.group_projectops_project_manager,projectops_core.group_projectops_finance,projectops_core.group_projectops_manager',
+        help='Whether the project has both billable contract capacity and an unpaid contract balance.',
+    )
     outstanding_billing_balance = fields.Monetary(
         string='Outstanding Billing Balance',
         currency_field='currency_id',
@@ -485,6 +494,36 @@ class ProjectProject(models.Model):
             project.total_billed_amount = billed
             project.total_paid_amount = paid
             project.outstanding_billing_balance = balance
+
+    @api.depends('contract_value', 'total_billed_amount', 'total_paid_amount', 'currency_id', 'company_id')
+    def _compute_invoice_creation_eligible(self):
+        for project in self:
+            currency = project.currency_id or project.company_id.currency_id or self.env.company.currency_id
+            precision = currency.rounding if currency else 0.01
+            project.invoice_creation_eligible = bool(
+                float_compare(project.contract_value or 0.0, 0.0, precision_rounding=precision) > 0
+                and float_compare(
+                    project.total_billed_amount or 0.0,
+                    project.contract_value or 0.0,
+                    precision_rounding=precision,
+                ) < 0
+                and float_compare(
+                    project.total_paid_amount or 0.0,
+                    project.contract_value or 0.0,
+                    precision_rounding=precision,
+                ) < 0
+            )
+
+    def _search_invoice_creation_eligible(self, operator, value):
+        if operator not in ('=', '!=') or not isinstance(value, bool):
+            raise UserError("Unsupported search operator for invoice eligibility.")
+        want_eligible = (operator == '=' and value) or (operator == '!=' and not value)
+        projects = self.sudo().search([])
+        projects._compute_billing_metrics()
+        eligible_ids = projects.filtered(lambda project: project.invoice_creation_eligible).ids
+        if want_eligible:
+            return [('id', 'in', eligible_ids)]
+        return [('id', 'not in', eligible_ids)]
 
     @api.depends('invoice_ids.due_date', 'invoice_ids.outstanding_balance', 'invoice_ids.status')
     def _compute_overdue_invoices(self):

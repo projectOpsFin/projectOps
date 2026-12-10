@@ -107,7 +107,9 @@ class ProjectopsPayment(models.Model):
             invoice = self.env['projectops.invoice'].browse(invoice_id)
             if invoice.status in ('draft', 'cancelled'):
                 raise UserError("Payments cannot be recorded against draft or cancelled invoices.")
-            if invoice.status == 'paid':
+            currency = invoice.currency_id or self.env.company.currency_id
+            precision = currency.rounding if currency else 0.01
+            if float_compare(invoice.outstanding_balance, 0.0, precision_rounding=precision) <= 0:
                 raise UserError("This invoice is already fully paid.")
             if vals.get('amount', 0.0) <= 0.0:
                 raise ValidationError("Payment amount must be strictly positive.")

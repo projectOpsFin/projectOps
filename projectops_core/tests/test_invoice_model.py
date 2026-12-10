@@ -82,6 +82,108 @@ class TestInvoiceModel(TransactionCase):
                 'due_date': today - timedelta(days=1),
             })
 
+    def test_invoice_billing_respects_contract_capacity_on_create_and_update(self):
+        today = fields.Date.context_today(self)
+        Invoice = self.env['projectops.invoice'].with_user(self.user_finance)
+        first = Invoice.create({
+            'project_id': self.project.id,
+            'invoice_number': 'INV-CONTRACT-FIRST',
+            'amount': 40000.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=10),
+        })
+        first.action_issue()
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            Invoice.create({
+                'project_id': self.project.id,
+                'invoice_number': 'INV-CONTRACT-TOO-MUCH',
+                'amount': 10001.0,
+                'issue_date': today,
+                'due_date': today + timedelta(days=10),
+            })
+
+        second = Invoice.create({
+            'project_id': self.project.id,
+            'invoice_number': 'INV-CONTRACT-REMAINING',
+            'amount': 10000.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=10),
+        })
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            Invoice.create({
+                'project_id': self.project.id,
+                'invoice_number': 'INV-CONTRACT-DRAFT-OVERBOOK',
+                'amount': 1.0,
+                'issue_date': today,
+                'due_date': today + timedelta(days=10),
+            })
+        second.action_issue()
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            second.write({'amount': 10001.0})
+
+        other_project = self.env['project.project'].with_user(self.user_pm).create({
+            'project_code': 'PRJ-INV-CAPACITY-02',
+            'name': 'Smaller Contract Project',
+            'customer_id': self.customer.id,
+            'owner_user_id': self.user_pm.id,
+            'contract_value': 5000.0,
+            'cost_budget': 3000.0,
+        })
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            second.write({'project_id': other_project.id})
+
+    def test_invoice_create_rejects_projects_paid_to_contract_value(self):
+        today = fields.Date.context_today(self)
+        project = self.env['project.project'].with_user(self.user_pm).create({
+            'project_code': 'PRJ-INV-FULLY-PAID',
+            'name': 'Fully Paid Contract Project',
+            'customer_id': self.customer.id,
+            'owner_user_id': self.user_pm.id,
+            'contract_value': 1000.0,
+            'cost_budget': 500.0,
+        })
+        invoice = self.env['projectops.invoice'].with_user(self.user_finance).create({
+            'project_id': project.id,
+            'invoice_number': 'INV-CONTRACT-PAID-PROJECT',
+            'amount': 500.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=10),
+        })
+        invoice.action_issue()
+        invoice.action_register_payment(500.0)
+        project.invalidate_recordset(['total_paid_amount', 'invoice_creation_eligible'])
+        self.assertTrue(project.invoice_creation_eligible)
+        eligible_projects = self.env['project.project'].search([
+            ('id', '=', project.id),
+            ('invoice_creation_eligible', '=', True),
+        ])
+        self.assertIn(project, eligible_projects)
+        second = self.env['projectops.invoice'].with_user(self.user_finance).create({
+            'project_id': project.id,
+            'invoice_number': 'INV-CONTRACT-PAID-PROJECT-2',
+            'amount': 500.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=10),
+        })
+        second.action_issue()
+        second.action_register_payment(500.0)
+
+        project.invalidate_recordset(['total_paid_amount', 'invoice_creation_eligible'])
+        self.assertFalse(project.invoice_creation_eligible)
+        eligible_projects = self.env['project.project'].search([
+            ('id', '=', project.id),
+            ('invoice_creation_eligible', '=', True),
+        ])
+        self.assertNotIn(project, eligible_projects)
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            self.env['projectops.invoice'].with_user(self.user_finance).create({
+                'project_id': project.id,
+                'invoice_number': 'INV-CONTRACT-PAID-REJECTED',
+                'amount': 100.0,
+                'issue_date': today,
+                'due_date': today + timedelta(days=10),
+            })
+
     def test_invoice_dates_reject_past_values_on_create_and_change(self):
         today = fields.Date.context_today(self)
         Invoice = self.env['projectops.invoice'].with_user(self.user_finance)

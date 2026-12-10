@@ -49,7 +49,8 @@
                     </div>
                     <group>
                         <group string="Payment Details">
-                            <field name="invoice_id" readonly="id"/>
+                            <field name="invoice_id" readonly="id"
+                                   domain="[('status', 'not in', ['draft', 'cancelled']), ('outstanding_balance', '&gt;', 0)]"/>
                             <field name="project_id" readonly="1"/>
                             <field name="recorded_by_user_id" readonly="1"/>
                         </group>
