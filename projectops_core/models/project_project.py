@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tools import float_compare
 
 
 class ProjectProject(models.Model):
@@ -19,12 +20,18 @@ class ProjectProject(models.Model):
         tracking=True,
         help='Unique identifier for the project (auto-generated as PRJ-0001, PRJ-0002, ...).',
     )
+    def _domain_owner_user_id(self):
+        group = self.env.ref('projectops_core.group_projectops_project_manager', raise_if_not_found=False)
+        if group:
+            return [('share', '=', False), ('active', '=', True), ('all_group_ids', 'in', [group.id])]
+        return [('share', '=', False), ('active', '=', True)]
+
     customer_id = fields.Many2one(
         'res.partner',
         string='Customer',
         required=True,
         tracking=True,
-        domain="['|', ('company_id', '=?', company_id), ('company_id', '=', False)]",
+        domain="[('is_projectops_customer', '=', True), ('user_ids', 'not any', [('share', '=', False)]), '|', ('company_id', '=?', company_id), ('company_id', '=', False)]",
         help='Associated customer for this project.',
     )
     owner_user_id = fields.Many2one(
@@ -32,6 +39,7 @@ class ProjectProject(models.Model):
         string='Project Owner',
         required=True,
         default=lambda self: self.env.user,
+        domain=_domain_owner_user_id,
         tracking=True,
         help='Designated owner responsible for project oversight.',
     )
@@ -281,6 +289,14 @@ class ProjectProject(models.Model):
         groups='projectops_core.group_projectops_project_manager,projectops_core.group_projectops_finance',
         help='Total customer payments received across active project invoices.',
     )
+    invoice_creation_eligible = fields.Boolean(
+        string='Eligible for Invoice Creation',
+        compute='_compute_invoice_creation_eligible',
+        compute_sudo=True,
+        search='_search_invoice_creation_eligible',
+        groups='projectops_core.group_projectops_project_manager,projectops_core.group_projectops_finance,projectops_core.group_projectops_manager',
+        help='Whether the project has both billable contract capacity and an unpaid contract balance.',
+    )
     outstanding_billing_balance = fields.Monetary(
         string='Outstanding Billing Balance',
         currency_field='currency_id',
@@ -344,11 +360,39 @@ class ProjectProject(models.Model):
         'Cost budget must be non-negative.',
     )
 
+    def _validate_project_customer(self, customer):
+        if not customer:
+            raise ValidationError("Every project must have a customer.")
+        customer_sudo = customer.sudo()
+        if not customer_sudo.is_projectops_customer or any(not u.share for u in customer_sudo.user_ids):
+            raise ValidationError(
+                "The selected customer must be a registered ProjectOps customer and cannot be an internal user."
+            )
+
+    def _validate_project_owner(self, owner):
+        if not owner:
+            raise ValidationError("Every project must have a designated owner.")
+        owner_sudo = owner.sudo()
+        if (
+            owner_sudo.share
+            or (not owner_sudo.active and owner_sudo.id != 1)
+            or not owner_sudo.has_group('projectops_core.group_projectops_project_manager')
+        ):
+            raise ValidationError(
+                "The selected Project Manager must be an active internal user belonging to the Project Manager security group."
+            )
+
     def _validate_project_vals(self, vals, is_create=True):
         if is_create and not vals.get('customer_id') and not vals.get('partner_id'):
             raise ValidationError("Every project must have a customer.")
         if is_create and not vals.get('owner_user_id') and not vals.get('user_id'):
             raise ValidationError("Every project must have a designated owner.")
+        if 'customer_id' in vals or 'partner_id' in vals:
+            partner_id = vals.get('customer_id') if 'customer_id' in vals else vals.get('partner_id')
+            self._validate_project_customer(self.env['res.partner'].browse(partner_id) if partner_id else self.env['res.partner'])
+        if 'owner_user_id' in vals or 'user_id' in vals:
+            user_id = vals.get('owner_user_id') if 'owner_user_id' in vals else vals.get('user_id')
+            self._validate_project_owner(self.env['res.users'].browse(user_id) if user_id else self.env['res.users'])
         if 'project_code' in vals:
             code = vals.get('project_code')
             if not code or not str(code).strip():
@@ -417,6 +461,8 @@ class ProjectProject(models.Model):
         'invoice_ids.paid_amount',
         'invoice_ids.currency_id',
         'invoice_ids.issue_date',
+        'invoice_ids.payment_ids.amount',
+        'invoice_ids.payment_ids.currency_id',
     )
     def _compute_billing_metrics(self):
         today = fields.Date.context_today(self)
@@ -432,7 +478,10 @@ class ProjectProject(models.Model):
             for inv in active_invoices:
                 inv_currency = inv.currency_id or target_currency
                 inv_amount = inv.amount or 0.0
-                inv_paid = inv.paid_amount or 0.0
+                # Amount actually received is the sum of recorded payments;
+                # derive it from the payments themselves so eligibility
+                # always reflects current payment information.
+                inv_paid = sum(inv.payment_ids.mapped('amount'))
                 if target_currency and inv_currency and inv_currency != target_currency:
                     conv_date = inv.issue_date or today
                     inv_amount = inv_currency._convert(inv_amount, target_currency, company, conv_date)
@@ -450,6 +499,64 @@ class ProjectProject(models.Model):
             project.total_billed_amount = billed
             project.total_paid_amount = paid
             project.outstanding_billing_balance = balance
+
+    @api.depends(
+        'contract_value',
+        'total_billed_amount',
+        'total_paid_amount',
+        'currency_id',
+        'company_id',
+        'invoice_ids.status',
+        'invoice_ids.amount',
+        'invoice_ids.currency_id',
+    )
+    def _compute_invoice_creation_eligible(self):
+        for project in self:
+            currency = project.currency_id or project.company_id.currency_id or self.env.company.currency_id
+            precision = currency.rounding if currency else 0.01
+            contract_value = project.contract_value or 0.0
+            # Draft invoices reserve contract capacity (see invoice creation
+            # validation), so remaining billable value must subtract them too.
+            draft_reserved = sum( 
+                project.sudo().invoice_ids.filtered(
+                    lambda invoice: invoice.status == 'draft'
+                ).mapped('amount')
+            ) # pyright: ignore[reportCallIssue]
+            if currency:
+                draft_reserved = currency.round(draft_reserved)
+            remaining_billable = contract_value - (project.total_billed_amount or 0.0) - draft_reserved
+            if currency:
+                remaining_billable = currency.round(remaining_billable)
+            project.invoice_creation_eligible = bool(
+                float_compare(contract_value, 0.0, precision_rounding=precision) > 0
+                and float_compare(
+                    project.total_billed_amount or 0.0,
+                    contract_value,
+                    precision_rounding=precision,
+                ) < 0
+                and float_compare(
+                    project.total_paid_amount or 0.0,
+                    contract_value,
+                    precision_rounding=precision,
+                ) < 0
+                and float_compare(
+                    remaining_billable,
+                    0.0,
+                    precision_rounding=precision,
+                ) > 0
+            )
+
+    def _search_invoice_creation_eligible(self, operator, value):
+        if operator not in ('=', '!=') or not isinstance(value, bool):
+            raise UserError("Unsupported search operator for invoice eligibility.")
+        want_eligible = (operator == '=' and value) or (operator == '!=' and not value)
+        projects = self.sudo().search([])
+        projects._compute_billing_metrics()
+        projects.invalidate_recordset(['invoice_creation_eligible'])
+        eligible_ids = projects.filtered(lambda project: project.invoice_creation_eligible).ids
+        if want_eligible:
+            return [('id', 'in', eligible_ids)]
+        return [('id', 'not in', eligible_ids)]
 
     @api.depends('invoice_ids.due_date', 'invoice_ids.outstanding_balance', 'invoice_ids.status')
     def _compute_overdue_invoices(self):
@@ -531,7 +638,7 @@ class ProjectProject(models.Model):
                 project.budget_utilization = 0.0
                 project.is_over_budget = False
 
-    @api.depends('task_ids.status', 'task_ids.active')
+    @api.depends('task_ids.status', 'task_ids.active', 'task_ids.progress')
     def _compute_project_progress(self):
         for project in self:
             active_tasks = project.task_ids.filtered(lambda t: t.active and t.status != 'cancelled')
@@ -543,7 +650,8 @@ class ProjectProject(models.Model):
             else:
                 completed_count = len(active_tasks.filtered(lambda t: t.status == 'done'))
                 project.completed_task_count = completed_count
-                project.progress = round((completed_count / total_count) * 100.0, 2)
+                total_progress = sum((100.0 if t.status == 'done' else (t.progress or 0.0)) for t in active_tasks)
+                project.progress = round(total_progress / total_count, 2)
 
     @api.depends('projectops_milestone_ids.due_date', 'projectops_milestone_ids.status')
     def _compute_overdue_milestones(self):
@@ -727,10 +835,17 @@ class ProjectProject(models.Model):
             elif 'date' in vals and 'end_date' not in vals:
                 vals['end_date'] = vals['date']
 
+            if vals.get('state') == 'completed':
+                raise UserError("Only in-progress projects can be marked as completed.")
+
         return super().create(vals_list)
 
     def write(self, vals):
         self._validate_project_vals(vals, is_create=False)
+        if vals.get('state') == 'completed':
+            to_complete = self.filtered(lambda p: p.state != 'completed')
+            if to_complete:
+                to_complete._validate_can_complete()
         if 'customer_id' in vals and 'partner_id' not in vals:
             vals['partner_id'] = vals['customer_id']
         elif 'partner_id' in vals and 'customer_id' not in vals:
@@ -782,18 +897,29 @@ class ProjectProject(models.Model):
     @api.constrains('customer_id')
     def _check_customer_required(self):
         for project in self:
-            if not project.customer_id:
-                raise ValidationError("Every project must have a customer.")
+            self._validate_project_customer(project.customer_id)
 
     @api.constrains('owner_user_id')
     def _check_owner_required(self):
         for project in self:
-            if not project.owner_user_id:
-                raise ValidationError("Every project must have a designated owner.")
+            self._validate_project_owner(project.owner_user_id)
 
     # Lifecycle workflow methods
     def action_activate(self):
+        is_ops = self.env.user.has_group('projectops_core.group_projectops_manager')
+        is_pm = self.env.user.has_group('projectops_core.group_projectops_project_manager')
+        if not self.env.su and not is_pm:
+            raise AccessError("Only an authorized Project Manager or Operations Manager can activate a project.")
         for project in self:
+            if not self.env.su and not is_ops:
+                is_owner = project.owner_user_id == self.env.user
+                is_assigned_mgr = bool(project.assignment_ids.filtered(
+                    lambda a: a.active and a.user_id == self.env.user and a.project_role == 'manager'
+                ))
+                if not (is_owner or is_assigned_mgr):
+                    raise AccessError(
+                        "Project Managers can only activate projects they own or actively manage."
+                    )
             if project.state != 'draft':
                 raise UserError("Only draft projects can be activated.")
             if not project.customer_id:
@@ -802,7 +928,7 @@ class ProjectProject(models.Model):
                 raise UserError("An owner must be designated before activating the project.")
             project.state = 'in_progress'
 
-    def action_complete(self):
+    def _validate_can_complete(self):
         is_ops = self.env.user.has_group('projectops_core.group_projectops_manager')
         is_pm = self.env.user.has_group('projectops_core.group_projectops_project_manager')
         if not self.env.su and not is_pm:
@@ -821,12 +947,22 @@ class ProjectProject(models.Model):
             if project.state != 'in_progress':
                 raise UserError("Only in-progress projects can be marked as completed.")
 
-            open_tasks = project.task_ids.filtered(
-                lambda t: t.active and t.status not in ('done', 'cancelled')
+            incomplete_tasks = project.sudo().task_ids.filtered(lambda t: t.status != 'done')
+            incomplete_milestones = project.sudo().projectops_milestone_ids.filtered(
+                lambda m: m.status != 'completed'
             )
-            if open_tasks:
-                raise UserError(
-                    f"Cannot complete project while {len(open_tasks)} active task(s) are still open."
+            if incomplete_tasks and incomplete_milestones:
+                raise ValidationError(
+                    f"Cannot complete project while {len(incomplete_tasks)} task(s) are incomplete "
+                    f"and {len(incomplete_milestones)} milestone(s) are incomplete."
+                )
+            if incomplete_tasks:
+                raise ValidationError(
+                    f"Cannot complete project while {len(incomplete_tasks)} task(s) are incomplete."
+                )
+            if incomplete_milestones:
+                raise ValidationError(
+                    f"Cannot complete project while {len(incomplete_milestones)} milestone(s) are incomplete."
                 )
 
             pending_worklogs = project.sudo().worklog_ids.filtered(lambda w: w.status == 'submitted')
@@ -841,6 +977,9 @@ class ProjectProject(models.Model):
                     f"Cannot complete project while {len(pending_expenses)} submitted expense(s) await approval."
                 )
 
+    def action_complete(self):
+        self._validate_can_complete()
+        for project in self:
             project.state = 'completed'
 
     def action_reset_draft(self):
@@ -999,6 +1138,7 @@ class ProjectProject(models.Model):
 
         return {
             **portfolio,
+            'user_name': self.env.user.name,
             'today_label': f"{today.strftime('%b')} {today.day}, {today.year}",
             'active_projects_count': portfolio.get('by_state', {}).get('in_progress', 0),
             'overdue_tasks_count': overdue_tasks_count,
@@ -1098,12 +1238,12 @@ class ProjectProject(models.Model):
         pending_expense_recs = Expense.search([
             ('project_id', 'in', managed_project_ids),
             ('status', '=', 'submitted'),
-            ('submitted_by_user_id', '!=', uid),
+            ('submitter_user_id', '!=', uid),
         ], order='date desc, id desc', limit=10) if managed_project_ids else Expense.browse()
         pending_expenses_total = Expense.search_count([
             ('project_id', 'in', managed_project_ids),
             ('status', '=', 'submitted'),
-            ('submitted_by_user_id', '!=', uid),
+            ('submitter_user_id', '!=', uid),
         ]) if managed_project_ids else 0
 
         pending_worklogs = [
@@ -1118,7 +1258,7 @@ class ProjectProject(models.Model):
         pending_expenses = [
             {
                 'id': exp.id,
-                'submitter_name': exp.submitted_by_user_id.name or exp.employee_id.name or '-',
+                'submitter_name': exp.submitter_user_id.name or exp.employee_id.name or '-',
                 'project_name': exp.project_id.name or '-',
                 'date_label': f"{exp.date.strftime('%b')} {exp.date.day:02d}, {exp.date.year}" if exp.date else '-',
             }
@@ -1293,6 +1433,8 @@ class ProjectProject(models.Model):
 
         return {
             'period': period,
+            'user_name': self.env.user.name,
+            'today_label': f"{today.strftime('%A')}, {today.day} {today.strftime('%B %Y')}",
             'currency_id': target_currency.id if target_currency else False,
             'total_invoiced': total_invoiced,
             'payments_received': payments_received,
@@ -1383,7 +1525,7 @@ class ProjectProject(models.Model):
             ('date', '<=', week_end),
             ('status', '!=', 'rejected'),
         ])
-        hours_this_week = round(sum(week_worklogs.mapped('unit_amount')), 2)
+        hours_this_week = round(sum(week_worklogs.mapped('unit_amount')), 2) # pyright: ignore[reportCallIssue] 
         submitted_worklogs_count = Worklog.search_count(my_worklog_domain + [('status', '=', 'submitted')])
 
         submission_status_labels = {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="web.SwitchCompanyMenu" t-inherit-mode="extension">
+        <xpath expr="//button[@data-hotkey='shift+u']" position="attributes">
+            <attribute name="t-att-title">projectOpsRole.label || user.activeCompany.name</attribute>
+        </xpath>
+        <xpath expr="//button[@data-hotkey='shift+u']/span[contains(@class, 'oe_topbar_name')]" position="attributes">
+            <attribute name="t-esc">projectOpsRole.label || user.activeCompany.name</attribute>
+        </xpath>
+    </t>
+</templates>

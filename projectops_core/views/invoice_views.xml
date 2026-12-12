@@ -81,23 +81,24 @@
                     </div>
                     <group>
                         <group string="Invoice Details">
-                            <field name="project_id"
+                            <field name="project_id" domain="[('invoice_creation_eligible', '=', True)]"
                                    readonly="payment_count > 0 or status in ['paid', 'cancelled']"/>
                             <field name="customer_id" readonly="1"/>
-                            <field name="company_id" readonly="1"/>
                             <field name="currency_id" readonly="1"/>
                         </group>
                         <group string="Invoice Amount and Dates">
                             <field name="amount" widget="monetary"
                                    options="{'currency_field': 'currency_id'}"
                                    readonly="status in ['paid', 'cancelled']"/>
-                            <field name="issue_date"/>
-                            <field name="due_date"/>
+                            <field name="issue_date" options="{'min_date': 'today'}"/>
+                            <field name="due_date"
+                                   widget="projectops_dynamic_min_date"
+                                   options="{'min_date_field': 'issue_date'}"/>
                             <field name="paid_amount" widget="monetary"
                                    options="{'currency_field': 'currency_id'}" readonly="1"/>
                             <field name="outstanding_balance" widget="monetary"
                                    options="{'currency_field': 'currency_id'}" readonly="1"/>
-                            <field name="is_overdue" string="Overdue" readonly="1"/>
+                            <field name="is_overdue" string="Overdue" readonly="1" invisible="not id"/>
                         </group>
                     </group>
                     <group string="Notes">
@@ -143,6 +144,7 @@
         <field name="res_model">projectops.invoice</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="projectops_invoice_view_search"/>
+        <field name="group_ids" eval="[(6, 0, [ref('projectops_core.group_projectops_finance'), ref('projectops_core.group_projectops_manager')])]"/>
         <field name="target">current</field>
     </record>
 

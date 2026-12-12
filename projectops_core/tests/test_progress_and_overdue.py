@@ -32,7 +32,7 @@ class TestProgressAndOverdue(TransactionCase):
         })
 
     def test_project_progress_calculation(self):
-        """Test that project progress follows (Completed Tasks / Total Tasks) * 100 for non-cancelled tasks."""
+        """Test that project progress averages individual task progress for non-cancelled tasks."""
         self.assertEqual(self.project.progress, 0.0)
 
         t1 = self.env['project.task'].with_user(self.pm).create({
@@ -52,12 +52,15 @@ class TestProgressAndOverdue(TransactionCase):
             'project_id': self.project.id,
             'title': 'Cancelled Task',
             'assignee_user_id': self.pm.id,
-            'progress': 0.0,
+            'progress': 80.0,
             'status': 'cancelled',
         })
 
-        # 1 completed (t2) out of 2 active non-cancelled tasks (t1, t2) = 50.0%; t3 is cancelled and excluded
-        self.assertEqual(self.project.progress, 50.0)
+        # Average of t1 (50%) and t2 (100%) = 75.0%; t3 is cancelled and excluded
+        self.assertEqual(self.project.progress, 75.0)
+
+        t1.write({'progress': 20.0})
+        self.assertEqual(self.project.progress, 60.0)
 
         t1.action_mark_done()
         self.assertEqual(self.project.progress, 100.0)

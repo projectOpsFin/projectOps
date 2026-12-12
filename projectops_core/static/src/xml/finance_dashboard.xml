@@ -2,13 +2,12 @@
 <templates xml:space="preserve">
     <t t-name="projectops_core.FinanceDashboard">
         <div class="o_projectops_finance_dashboard">
-            <!-- Header Bar -->
-            <div class="po_fin_header">
-                <div class="po_fin_header_left">
-                    <h1 class="po_fin_title">Finance Overview</h1>
-                    <p class="po_fin_subtitle">Billing, payments and project financial visibility</p>
-                </div>
-                <div class="po_fin_header_actions">
+            <!-- Landing page header -->
+            <div class="po_fin_landing_header">
+                <h1 class="po_fin_title" t-esc="greetingPrefix + ', ' + firstName"/>
+            </div>
+
+            <div class="po_fin_header_actions">
                     <div class="po_period_select_wrap">
                         <span class="fa fa-calendar-o po_period_icon" aria-hidden="true"/>
                         <select class="po_period_select" t-on-change="onPeriodChange" aria-label="Period Filter">
@@ -23,7 +22,6 @@
                         <span class="fa fa-credit-card me-2" aria-hidden="true"/>
                         Register Payment
                     </button>
-                </div>
             </div>
 
             <t t-if="state.loading">

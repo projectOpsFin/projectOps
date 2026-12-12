@@ -49,7 +49,8 @@
                     </div>
                     <group>
                         <group string="Payment Details">
-                            <field name="invoice_id" readonly="id"/>
+                            <field name="invoice_id" readonly="id"
+                                   domain="[('status', 'not in', ['draft', 'cancelled']), ('outstanding_balance', '&gt;', 0)]"/>
                             <field name="project_id" readonly="1"/>
                             <field name="recorded_by_user_id" readonly="1"/>
                         </group>
@@ -57,7 +58,7 @@
                             <field name="amount" widget="monetary"
                                    options="{'currency_field': 'currency_id'}"/>
                             <field name="currency_id" readonly="1"/>
-                            <field name="payment_date"/>
+                            <field name="payment_date" options="{'min_date': 'today'}"/>
                         </group>
                     </group>
                     <group string="Notes">
@@ -73,6 +74,8 @@
         <field name="res_model">projectops.payment</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="projectops_payment_view_search"/>
+        <field name="group_ids" eval="[(6, 0, [ref('projectops_core.group_projectops_finance'), ref('projectops_core.group_projectops_manager')])]"/>
+        <field name="context">{'no_breadcrumbs': True}</field>
         <field name="target">current</field>
     </record>
 

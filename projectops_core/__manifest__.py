@@ -1,6 +1,6 @@
 { # pyright: ignore[reportUnusedExpression]
     'name': 'ProjectOps',
-    'version': '19.0.1.0.2',
+    'version': '19.0.1.0.3',
     'summary': 'Project management and business operations',
     'description': """
         ProjectOps provides integrated project delivery management,
@@ -36,7 +36,11 @@
     ],
     'assets': {
         'web.assets_backend': [
+            'projectops_core/static/src/js/remove_activity_clock.js',
+            'projectops_core/static/src/js/role_company_label.js',
+            'projectops_core/static/src/xml/role_company_label.xml',
             'projectops_core/static/src/js/assignment_end_date_field.js',
+            'projectops_core/static/src/xml/form_status_indicator.xml',
             'projectops_core/static/src/scss/owner_dashboard.scss',
             'projectops_core/static/src/scss/pm_dashboard.scss',
             'projectops_core/static/src/scss/finance_dashboard.scss',

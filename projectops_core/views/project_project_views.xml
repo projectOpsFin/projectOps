@@ -205,6 +205,8 @@
                 <sheet>
                     <group>
                         <field name="project_id" invisible="1" readonly="1"/>
+                        <field name="projectops_project_start_date" invisible="1"/>
+                        <field name="projectops_project_end_date" invisible="1"/>
                         <field name="title" groups="projectops_core.group_projectops_project_manager"/>
                         <field name="title" groups="!projectops_core.group_projectops_project_manager" readonly="1"/>
                         <field name="projectops_milestone_id" groups="projectops_core.group_projectops_project_manager"/>
@@ -213,10 +215,11 @@
                         <field name="assignee_user_id" groups="!projectops_core.group_projectops_project_manager" readonly="1"/>
                         <field name="deadline"
                                groups="projectops_core.group_projectops_project_manager"
-                               options="{'min_date': 'today'}"/>
+                               widget="projectops_dynamic_min_date"
+                               options="{'min_date_field': 'projectops_project_start_date', 'max_date_field': 'projectops_project_end_date'}"/>
                         <field name="deadline" groups="!projectops_core.group_projectops_project_manager" readonly="1"/>
-                        <field name="progress" string="Progress (%)"/>
-                        <field name="is_overdue" readonly="1"/>
+                        <field name="progress" string="Progress (%)" invisible="not id"/>
+                        <field name="is_overdue" readonly="1" invisible="not id"/>
                     </group>
                     <group>
                         <field name="description" placeholder="Task description..."/>
@@ -261,12 +264,17 @@
                                invisible="context.get('default_project_id')"
                                readonly="context.get('default_project_id')"/>
                         <field name="excluded_user_ids" invisible="1"/>
-                        <field name="user_id" domain="[('id', 'not in', excluded_user_ids)]"/>
+                        <field name="required_group_id" invisible="1"/>
+                        <field name="user_id" domain="[('share', '=', False), ('active', '=', True), ('id', 'not in', excluded_user_ids), ('all_group_ids', 'in', [required_group_id])]"/>
                         <field name="project_role"/>
-                        <field name="start_date" options="{'min_date': 'today'}"/>
+                        <field name="project_start_date" invisible="1"/>
+                        <field name="project_end_date" invisible="1"/>
+                        <field name="start_date"
+                               widget="projectops_dynamic_min_date"
+                               options="{'min_date': 'today', 'min_date_field': 'project_start_date', 'max_date': 'project_end_date', 'max_date_field': 'project_end_date'}"/>
                         <field name="end_date"
                                widget="projectops_dynamic_min_date"
-                               options="{'min_date': 'today', 'min_date_field': 'start_date'}"/>
+                               options="{'min_date': 'today', 'min_date_field': 'start_date', 'additional_min_date_field': 'project_start_date', 'max_date': 'project_end_date', 'max_date_field': 'project_end_date'}"/>
                         <field name="active"/>
                     </group>
                 </sheet>
@@ -287,6 +295,17 @@
                         class="oe_highlight"
                         groups="projectops_core.group_projectops_project_manager"
                         invisible="state != 'draft'"/>
+                <button name="action_complete"
+                        string="Complete Project"
+                        type="object"
+                        class="oe_highlight"
+                        groups="projectops_core.group_projectops_project_manager"
+                        invisible="state != 'in_progress'"/>
+                <button name="action_reset_draft"
+                        string="Reopen to Draft"
+                        type="object"
+                        groups="projectops_core.group_projectops_manager"
+                        invisible="state != 'completed'"/>
                 <field name="state"
                        string="Project Status"
                        widget="statusbar"
@@ -329,11 +348,10 @@
                     <group col="2">
                         <group string="Project Status">
                             <field name="state" string="Status" widget="badge" readonly="1"/>
-                            <field name="progress" string="Progress" widget="progressbar" readonly="1"/>
+                            <field name="progress" string="Task Completion" widget="progressbar" readonly="1"/>
                         </group>
                         <group string="Delivery Indicators">
                             <field name="overdue_task_count" string="Overdue Tasks" readonly="1"/>
-                            <field name="has_overdue_tasks" string="Has Overdue Tasks" readonly="1"/>
                             <field name="projectops_milestone_count" string="Milestones" readonly="1"/>
                         </group>
                     </group>

@@ -15,20 +15,8 @@
             <t t-elif="state.data">
                 <!-- Header -->
                 <div class="pm_header">
-                    <div>
-                        <div class="pm_breadcrumb">
-                            <span class="text-primary fw-semibold">Project Management</span>
-                            <span class="text-muted mx-1">/</span>
-                            <span class="text-muted">Overview</span>
-                        </div>
-                        <h1 class="pm_title">Project Manager Dashboard</h1>
-                        <div class="pm_date_row">
-                            <span class="fa fa-calendar-o me-2" aria-hidden="true"/>
-                            <t t-esc="state.data.today_label"/>
-                        </div>
-                        <p class="pm_greeting">
-                            <t t-esc="greetingPrefix"/>, <t t-esc="state.data.user_name"/> &#8212; here's your delivery overview.
-                        </p>
+                    <div class="pm_landing_identity">
+                        <h1 class="pm_title" t-esc="greetingPrefix + ', ' + firstName"/>
                     </div>
                     <div class="pm_header_actions">
                         <button type="button" class="btn btn-primary pm_btn_primary" t-on-click="newProject">

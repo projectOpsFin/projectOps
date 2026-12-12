@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onMounted, onWillStart, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
@@ -28,9 +28,23 @@ export class ProjectopsHome extends Component {
             role: null,
         });
 
+        this._redirectAdminToProjects = false;
+
         onWillStart(async () => {
+            if (await user.hasGroup("base.group_system")) {
+                this._redirectAdminToProjects = true;
+                return;
+            }
             this.state.role = await this._resolveHighestRole();
             this.state.loading = false;
+        });
+
+        onMounted(() => {
+            if (this._redirectAdminToProjects) {
+                this.action.doAction("projectops_core.action_projectops_projects", {
+                    clearBreadcrumbs: true,
+                });
+            }
         });
     }
 

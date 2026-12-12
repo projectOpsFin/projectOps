@@ -155,6 +155,47 @@ class TestPaymentAndBalance(TransactionCase):
         self.assertEqual(invoice.paid_amount, 0.0)
         self.assertEqual(invoice.outstanding_balance, 10000.0)
 
+    def test_payment_invoice_selection_excludes_zero_outstanding_invoices(self):
+        today = fields.Date.context_today(self)
+        Invoice = self.env['projectops.invoice'].with_user(self.user_finance)
+        unpaid = Invoice.create({
+            'project_id': self.project.id,
+            'invoice_number': 'INV-PAY-SELECTION-UNPAID',
+            'amount': 100.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=10),
+        })
+        partial = Invoice.create({
+            'project_id': self.project.id,
+            'invoice_number': 'INV-PAY-SELECTION-PARTIAL',
+            'amount': 100.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=10),
+        })
+        paid = Invoice.create({
+            'project_id': self.project.id,
+            'invoice_number': 'INV-PAY-SELECTION-PAID',
+            'amount': 100.0,
+            'issue_date': today,
+            'due_date': today + timedelta(days=10),
+        })
+        unpaid.action_issue()
+        partial.action_issue()
+        paid.action_issue()
+        Payment = self.env['projectops.payment'].with_user(self.user_finance)
+        Payment.create({'invoice_id': partial.id, 'amount': 25.0, 'payment_date': today})
+        Payment.create({'invoice_id': paid.id, 'amount': 100.0, 'payment_date': today})
+
+        selectable = Invoice.search([
+            ('status', 'not in', ['draft', 'cancelled']),
+            ('outstanding_balance', '>', 0),
+        ])
+        self.assertIn(unpaid, selectable)
+        self.assertIn(partial, selectable)
+        self.assertNotIn(paid, selectable)
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            Payment.create({'invoice_id': paid.id, 'amount': 1.0, 'payment_date': today})
+
     def test_04_payment_edit_overpayment_and_invoice_cancel_are_rejected(self):
         today = fields.Date.context_today(self)
         invoice = self.env['projectops.invoice'].with_user(self.user_finance).create({

@@ -346,7 +346,9 @@ class TestStep7ReportingAndHealth(TransactionCase):
         self.assertIn('today_label', owner_data)
 
         home_action = self.env.ref('projectops_core.action_projectops_home')
-        self.assertEqual(self.user_ops.action_id, home_action)
+        apps_action = self.env.ref('base.open_module_tree')
+        self.assertEqual(self.user_ops.action_id.id, home_action.id)
+        self.assertEqual(self.env.ref('base.user_admin').action_id.id, apps_action.id)
 
         # Server-side enforcement: non-Owner roles cannot call get_owner_dashboard_data
         for non_owner in (self.user_pm, self.user_finance, self.user_member):

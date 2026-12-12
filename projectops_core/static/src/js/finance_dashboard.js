@@ -60,6 +60,15 @@ export class FinanceDashboard extends Component {
         await this.loadData();
     }
 
+    get greetingPrefix() {
+        const hour = new Date().getHours();
+        return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    }
+
+    get firstName() {
+        return (this.state.data?.user_name || "there").trim().split(/\s+/)[0];
+    }
+
     formatMoney(amount, currencyId = null) {
         const value = Number(amount || 0);
         const cid = currencyId || this.state.data?.currency_id;

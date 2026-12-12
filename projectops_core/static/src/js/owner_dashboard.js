@@ -41,15 +41,19 @@ export class OwnerDashboard extends Component {
         });
     }
 
-    get greetingText() {
+    get greetingPrefix() {
         const hour = new Date().getHours();
         if (hour < 12) {
-            return "Good morning!";
+            return "Good morning";
         }
         if (hour < 18) {
-            return "Good afternoon!";
+            return "Good afternoon";
         }
-        return "Good evening!";
+        return "Good evening";
+    }
+
+    get firstName() {
+        return (this.state.data?.user_name || "there").trim().split(/\s+/)[0];
     }
 
     formatMoney(amount) {

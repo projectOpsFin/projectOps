@@ -60,6 +60,10 @@ export class PmDashboard extends Component {
         return "Good evening";
     }
 
+    get firstName() {
+        return (this.state.data?.user_name || "there").trim().split(/\s+/)[0];
+    }
+
     get filterLabel() {
         if (this.state.healthFilter === "all") {
             return "Filters";

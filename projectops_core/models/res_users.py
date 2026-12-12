@@ -65,32 +65,49 @@ class ResUsers(models.Model):
         return res
 
     def _ensure_projectops_home_action(self):
-        """Set action_projectops_home as Home Action for ProjectOps users without a custom one."""
+        """Set Apps as Home Action for Odoo admins and ProjectOps Home for ProjectOps users."""
         home_action = self.env.ref('projectops_core.action_projectops_home', raise_if_not_found=False)
+        apps_action = self.env.ref('base.open_module_tree', raise_if_not_found=False)
         member_group = self.env.ref('projectops_core.group_projectops_team_member', raise_if_not_found=False)
+        system_group = self.env.ref('base.group_system', raise_if_not_found=False)
         discuss_action = self.env.ref('mail.action_discuss', raise_if_not_found=False)
         if not home_action or not member_group:
             return
-        targets = self.sudo().filtered(
-            lambda u: (not u.action_id or (discuss_action and u.action_id == discuss_action))
+
+        users_sudo = self.sudo()
+        if system_group and apps_action:
+            admin_targets = users_sudo.filtered(
+                lambda u: not u.share
+                and system_group in u.all_group_ids
+                and (
+                    not u.action_id
+                    or u.action_id.id == home_action.id
+                    or (discuss_action and u.action_id.id == discuss_action.id)
+                )
+            )
+            if admin_targets:
+                admin_targets.with_context(_projectops_assigning_home_action=True).write({'action_id': apps_action.id})
+
+        targets = users_sudo.filtered(
+            lambda u: (not u.action_id or (discuss_action and u.action_id.id == discuss_action.id))
             and not u.share
             and member_group in u.all_group_ids
+            and (not system_group or system_group not in u.all_group_ids)
         )
         if targets:
             targets.with_context(_projectops_assigning_home_action=True).write({'action_id': home_action.id})
 
     @api.model
     def _assign_projectops_home_action(self):
-        """Data-hook helper to assign action_projectops_home to existing ProjectOps users."""
+        """Data-hook helper to assign Home Actions to existing ProjectOps and admin users."""
+        home_action = self.env.ref('projectops_core.action_projectops_home', raise_if_not_found=False)
         member_group = self.env.ref('projectops_core.group_projectops_team_member', raise_if_not_found=False)
-        if not member_group:
+        if not home_action or not member_group:
             return
         discuss_action = self.env.ref('mail.action_discuss', raise_if_not_found=False)
-        domain = [('share', '=', False)]
+        domain = [('share', '=', False), '|', ('action_id', '=', False), ('action_id', '=', home_action.id)]
         if discuss_action:
-            domain += ['|', ('action_id', '=', False), ('action_id', '=', discuss_action.id)]
-        else:
-            domain += [('action_id', '=', False)]
+            domain = [('share', '=', False), '|', ('action_id', '=', False), '|', ('action_id', '=', home_action.id), ('action_id', '=', discuss_action.id)]
         users = self.sudo().search(domain)
         users._ensure_projectops_home_action()
 

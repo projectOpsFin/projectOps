@@ -38,21 +38,30 @@ MANAGER_ONLY_TASK_FIELDS = {
 class ProjectTask(models.Model):
     _inherit = 'project.task'
 
+    def _domain_assignee_user_id(self):
+        group = self.env.ref('projectops_core.group_projectops_team_member', raise_if_not_found=False)
+        if group:
+            return [('share', '=', False), ('active', '=', True), ('all_group_ids', 'in', [group.id])]
+        return [('share', '=', False), ('active', '=', True)]
+
     projectops_milestone_id = fields.Many2one(
         'projectops.milestone',
         string='ProjectOps Milestone',
         index=True,
         ondelete='set null',
         tracking=True,
-        domain="[('project_id', '=', project_id)]",
+        domain="[('project_id', '!=', False), ('project_id', '=', project_id)]",
         help='Optional milestone within the same project.',
     )
+    projectops_project_start_date = fields.Date(related='project_id.start_date')
+    projectops_project_end_date = fields.Date(related='project_id.end_date')
+    projectops_milestone_due_date = fields.Date(related='projectops_milestone_id.due_date')
     assignee_user_id = fields.Many2one(
         'res.users',
         string='Assignee',
         index=True,
         tracking=True,
-        domain="[('share', '=', False), ('active', '=', True)]",
+        domain=_domain_assignee_user_id,
         help='Primary team member assigned to this task.',
     )
     title = fields.Char(
@@ -157,6 +166,20 @@ class ProjectTask(models.Model):
             if not task.project_id:
                 raise ValidationError("Every task must belong to a valid project.")
 
+    @api.model
+    def _validate_assignee_user(self, user):
+        if not user:
+            return
+        user_sudo = user.sudo()
+        if (
+            user_sudo.share
+            or not user_sudo.active
+            or not user_sudo.has_group('projectops_core.group_projectops_team_member')
+        ):
+            raise ValidationError(
+                "The selected Assignee must be an active internal user belonging to the Team Member security group."
+            )
+
     @api.constrains('assignee_user_id')
     def _check_assignee_required(self):
         if self.env.su:
@@ -164,6 +187,7 @@ class ProjectTask(models.Model):
         for task in self:
             if not task.assignee_user_id:
                 raise ValidationError("Every task must have an assigned user.")
+            self._validate_assignee_user(task.assignee_user_id)
 
     @api.constrains('project_id', 'projectops_milestone_id')
     def _check_milestone_same_project(self):
@@ -218,6 +242,11 @@ class ProjectTask(models.Model):
 
         return synced
 
+    @api.onchange('project_id')
+    def _onchange_project_id_clear_milestone(self):
+        if self.projectops_milestone_id and self.projectops_milestone_id.project_id != self.project_id:
+            self.projectops_milestone_id = False
+
     @api.onchange('status')
     def _onchange_status_progress(self):
         if self.status == 'done':
@@ -228,6 +257,9 @@ class ProjectTask(models.Model):
         if not self.env.su and not self.env.user.has_group('projectops_core.group_projectops_project_manager'):
             raise AccessError("Only Project Managers or Operations Managers can create tasks.")
         synced_list = [self._sync_task_vals(vals) for vals in vals_list]
+        for vals in synced_list:
+            if vals.get('assignee_user_id'):
+                self._validate_assignee_user(self.env['res.users'].browse(vals['assignee_user_id']))
         if not self.env.su:
             for vals in synced_list:
                 if not vals.get('project_id'):
@@ -244,6 +276,8 @@ class ProjectTask(models.Model):
                     "Team Members cannot modify task project, milestone, assignee, title, or deadline."
                 )
         synced = self._sync_task_vals(vals)
+        if synced.get('assignee_user_id'):
+            self._validate_assignee_user(self.env['res.users'].browse(synced['assignee_user_id']))
         return super().write(synced)
 
     def _check_task_action_permission(self, manager_only=False):

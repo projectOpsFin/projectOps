@@ -7,6 +7,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 class ProjectopsMilestone(models.Model):
     _name = 'projectops.milestone'
     _description = 'ProjectOps Milestone'
+    _rec_name = 'title'
     _order = 'sequence, due_date, id'
 
     project_id = fields.Many2one(
@@ -90,6 +91,21 @@ class ProjectopsMilestone(models.Model):
             if milestone.sequence < 0:
                 raise ValidationError("Milestone sequence must be zero or positive.")
 
+    def _check_can_complete(self):
+        for milestone in self:
+            incomplete_tasks = milestone.sudo().task_ids.filtered(lambda t: t.status != 'done')
+            if incomplete_tasks:
+                raise ValidationError(
+                    f"Milestone '{milestone.title}' cannot be completed because it contains "
+                    f"{len(incomplete_tasks)} incomplete task(s)."
+                )
+
+    @api.constrains('status')
+    def _check_status_completed_tasks(self):
+        completed = self.filtered(lambda m: m.status == 'completed')
+        if completed:
+            completed._check_can_complete()
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -104,6 +120,8 @@ class ProjectopsMilestone(models.Model):
             raise ValidationError("Every milestone must belong to a valid project.")
         if 'sequence' in vals and vals.get('sequence', 0) < 0:
             raise ValidationError("Milestone sequence must be zero or positive.")
+        if vals.get('status') == 'completed':
+            self._check_can_complete()
         return super().write(vals)
 
     def _check_manager_permission(self):
@@ -122,6 +140,8 @@ class ProjectopsMilestone(models.Model):
         for milestone in self:
             if milestone.status not in ('planned', 'in_progress'):
                 raise UserError("Only planned or in-progress milestones can be marked as completed.")
+        self._check_can_complete()
+        for milestone in self:
             milestone.status = 'completed'
 
     def action_cancel(self):

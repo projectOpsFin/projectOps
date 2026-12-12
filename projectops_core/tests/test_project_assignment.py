@@ -89,3 +89,39 @@ class TestProjectAssignment(TransactionCase):
                 'start_date': '2026-08-01',
                 'end_date': '2026-07-01',
             })
+
+    def test_assignment_dates_must_fit_project_dates(self):
+        Assignment = self.env['projectops.assignment']
+        base = {
+            'project_id': self.project.id,
+            'user_id': self.member1.id,
+            'project_role': 'member',
+            'start_date': '2026-04-01',
+            'end_date': '2026-10-01',
+        }
+        assignment = Assignment.create(base)
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            assignment.write({'start_date': '2026-03-31'})
+        with self.assertRaises(ValidationError):
+            Assignment.create({**base, 'user_id': self.member2.id, 'start_date': '2026-03-31'})
+        with self.assertRaises(ValidationError):
+            Assignment.create({**base, 'user_id': self.member2.id, 'end_date': '2026-10-02'})
+        self.assertEqual(assignment.start_date, self.project.start_date)
+
+    def test_assignment_within_open_ended_project_dates_is_allowed(self):
+        open_project = self.env['project.project'].create({
+            'project_code': 'PRJ-ASSIGN-OPEN',
+            'name': 'Open End Assignment Project',
+            'customer_id': self.customer.id,
+            'owner_user_id': self.owner.id,
+            'start_date': '2026-04-01',
+            'contract_value': 120000.0,
+            'cost_budget': 75000.0,
+        })
+        assignment = self.env['projectops.assignment'].create({
+            'project_id': open_project.id,
+            'user_id': self.member1.id,
+            'start_date': '2026-04-01',
+            'end_date': '2035-10-01',
+        })
+        self.assertEqual(assignment.end_date, '2035-10-01')
