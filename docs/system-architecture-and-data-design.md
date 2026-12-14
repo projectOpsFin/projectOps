@@ -1,14 +1,14 @@
-# ProjectOps — System Architecture and Data Design
+# DevProjectOps — System Architecture and Data Design
 
 **Organization:** Keradion Technology  
-**Project:** ProjectOps — Odoo-based Project Management and Business Operations Module  
+**Project:** DevProjectOps — Odoo-based Software Development Project Operations Platform
 **Document status:** Implementation-aligned technical reference; verify details against source before changing contracts
 **Version:** 0.2
 **Last updated:** 5 December 2026
 
 ## 1. Architecture Overview
 
-ProjectOps is implemented as the Odoo 19 add-on `projectops_core`. It extends native Contacts (`res.partner`), Project (`project.project`), Task (`project.task`), Timesheet (`account.analytic.line`), and Expense (`hr.expense`) models. It also defines custom milestone, assignment, approval-log, invoice, and payment models. The repository implementation is authoritative for exact fields, methods, and access behavior; this document summarizes the current architectural contract.
+DevProjectOps is implemented as the Odoo 19 Community add-on `projectops_core` for planning, coordinating, and monitoring software development projects delivered for clients. It extends native Contacts (`res.partner`), Project (`project.project`), Task (`project.task`), Timesheet (`account.analytic.line`), and Expense (`hr.expense`) models. It also defines custom milestone, assignment, approval-log, invoice, and payment models. The repository implementation is authoritative for exact fields, methods, and access behavior; this document summarizes the current architectural contract. The product is methodology-neutral and does not require Scrum, Agile, or mandatory sprints.
 
 The implementation must remain within the custom add-on; Odoo core files should not be modified.
 
@@ -22,7 +22,7 @@ The implementation must remain within the custom add-on; Odoo core files should 
                  Menus, Views, Reports
                           |
                           v
-                  ProjectOps Add-on
+                 DevProjectOps Add-on
                      projectops_core
                           |
              +------------+-------------+
@@ -68,7 +68,10 @@ projectops/
 │   │
 │   ├── report/
 │   │   ├── ...                 # QWeb report templates and actions
-│   ├── static/src/js/           # Assignment end-date field widget
+│   ├── static/src/
+│   │   ├── js/                  # Role dashboards and field behavior
+│   │   ├── xml/                 # OWL dashboard templates and UI extensions
+│   │   └── scss/                # Dashboard styling
 │   │
 │   ├── tests/
 │   │   ├── __init__.py
@@ -87,7 +90,7 @@ projectops/
 └── .gitignore
 ```
 
-This reflects the functional areas in the current repository. The addon includes `static/src/js/` for assignment date behavior and an empty `data/` directory; no controllers or i18n files are currently part of the implementation. Check the manifest for actual XML load order; do not infer load order from this tree.
+This reflects the functional areas in the current repository. The addon includes JavaScript, XML templates, and SCSS for role-based landing dashboards, as well as a JavaScript assignment date widget. No controllers or i18n files are currently part of the implementation. Check the manifest for actual XML load order; do not infer load order from this tree.
 
 ### Main module files
 
@@ -95,7 +98,7 @@ This reflects the functional areas in the current repository. The addon includes
 |---|---|
 | `__manifest__.py` | Module name, version, dependencies, and data files loaded by Odoo |
 | `__init__.py` | Initializes the Python packages |
-| `models/` | ProjectOps business models, fields, constraints, computed values and workflow methods |
+| `models/` | DevProjectOps business models, fields, constraints, computed values and workflow methods |
 | `security/` | Security groups, record rules and model access definitions |
 | `views/` | Menus and Odoo user-interface views |
 | `report/` | Printable project reports using QWeb |
@@ -105,16 +108,17 @@ This reflects the functional areas in the current repository. The addon includes
 
 ### Frontend UI tech stack (current convention)
 
-- **Standard Odoo XML views only (Option 1):** All implemented frontend UI pages use native Odoo XML views (`list`, `form`, `search`, and—where needed for reporting—`graph`, `pivot`, `kanban`) defined in `views/*.xml` and registered in `__manifest__.py` under `'data'`.
+- **Odoo XML views:** Standard list, form, search, graph, pivot, and kanban views are defined in `views/*.xml` and registered in `__manifest__.py` under `'data'`.
+- **Role-based landing dashboards:** Owner/Operations Manager, Project Manager, Finance Officer, and Team Member dashboards use the Odoo web client assets under `static/src/js/`, `static/src/xml/`, and `static/src/scss/`. These are present in source; runtime acceptance remains subject to the verification caveat in §7.
 - **Printable reports:** Use Odoo QWeb XML templates in `report/*.xml`.
-- **Small JavaScript asset:** The addon registers `static/src/js/assignment_end_date_field.js` in `web.assets_backend` for assignment end-date behavior. Dashboard and Reporting use standard Odoo XML views and model methods; no custom OWL dashboard is described here.
+- **Assignment date behavior:** `static/src/js/assignment_end_date_field.js` is registered in `web.assets_backend` for assignment end-date behavior.
 
 ## 3. Data Model
 
 The diagram below summarizes the implemented entity relationships. Exact field declarations and constraints must be checked in the corresponding model source and integration contracts.
 
 ```text
-Customer
+Client organization (`res.partner` customer record)
    |
    | 1
    |----------------------< Project
@@ -142,11 +146,11 @@ Project --------------------< Invoice
                               Payment
 ```
 
-This is a high-level relationship view, not a replacement for model definitions. In the implementation, ProjectOps milestones use `projectops.milestone`; their task relation is `task_ids` and the task-side link is `projectops_milestone_id` (native `milestone_id` targets Odoo's separate `project.milestone`). Worklog and expense approval entries link to exactly one target record.
+This is a high-level relationship view, not a replacement for model definitions. In the implementation, DevProjectOps milestones use `projectops.milestone`; their task relation is `task_ids` and the task-side link is `projectops_milestone_id` (native `milestone_id` targets Odoo's separate `project.milestone`). Worklog and expense approval entries link to exactly one target record.
 
 ### 3.1 Entity and Odoo model mapping
 
-ProjectOps is a custom add-on that extends and integrates with Odoo 19 using the Odoo framework, ORM, security mechanisms, views, and reporting capabilities.
+DevProjectOps is a custom add-on that extends and integrates with Odoo 19 Community using the Odoo framework, ORM, security mechanisms, views, and reporting capabilities for software development project operations.
 
 #### 3.1.1 Reuse, extend and custom development
 
@@ -164,14 +168,14 @@ Examples:
 
 #### B. Extend
 
-Inherit or configure existing Odoo functionality to support ProjectOps-specific requirements.
+Inherit or configure existing Odoo functionality to support DevProjectOps-specific requirements.
 
 Examples:
 
-- Add ProjectOps budget and financial fields to native project records.
+- Add DevProjectOps budget and financial fields to native project records.
 - Add approval and historical cost information to native timesheet records.
 - Connect project-related expenses to the appropriate project.
-Extend native views to display ProjectOps information.
+Extend native views to display DevProjectOps information.
 
 #### C. Custom development
 
@@ -179,38 +183,39 @@ Develop new models, workflows, calculations or interfaces when native Odoo funct
 
 Examples:
 
-- ProjectOps approval history.
+- DevProjectOps approval history.
 - Project-specific assignment information where native project membership is insufficient.
 - project health indicators.
 - Portfolio-level monitoring and reporting.
 
 The guiding principle remains:
 
-Reuse existing Odoo capabilities first, extend them where ProjectOps requires additional functionality, and create custom components only for requirements that cannot be adequately supported by the existing platform.
+Reuse existing Odoo capabilities first, extend them where DevProjectOps requires additional functionality, and create custom components only for requirements that cannot be adequately supported by the existing platform.
 
 The module dependencies declared in `projectops_core/__manifest__.py` are `base`, `mail`, `project`, `hr_hourly_cost`, `hr_timesheet`, and `hr_expense`. The custom invoice/payment implementation is distinct from Odoo Accounting: do not describe it as native `account.move`/`account.payment` integration.
 
-| Functional Area | Odoo Starting Point | Approach | ProjectOps Responsibility |
+| Functional Area | Odoo Starting Point | Approach | DevProjectOps Responsibility |
 |----------------|--------------------|----------|--------------------------|
-| Customer management | `res.partner` | Reuse | Use native customer records. |
+| Customer management | `res.partner` | Reuse | Use native customer records for client organizations. |
 | User management | `res.users` | Reuse | Use native Odoo users and groups. |
 | Employee information | `hr.employee`, `res.users` | Reuse + Extend | Use native employee/user records and implemented hourly cost information. |
-| Project management | `project.project` | Reuse + Extend | Add ProjectOps-specific project and financial information. |
-| Task management | `project.task` | Reuse + Configure + Extend | Use native tasks and add required ProjectOps relationships or fields. |
+| Project management | `project.project` | Reuse + Extend | Add DevProjectOps-specific project and financial information. |
+| Task management | `project.task` | Reuse + Configure + Extend | Use native tasks and add required DevProjectOps relationships or fields. |
 | Project assignments | `projectops.assignment` | Custom | Store project/user role, assignment dates, and active/inactive state; uniqueness is per project and user. |
-| Milestones | `projectops.milestone` | Custom | Store project milestone data and expose related native tasks through the ProjectOps task link. |
-| Worklogs / Timesheets | `account.analytic.line` | Reuse + Extend | Add ProjectOps approval and historical cost information. |
-| Expenses | `hr.expense` | Reuse + Configure + Extend | Use native expense records and connect them to ProjectOps projects. |
-| Approval history | No directly equivalent ProjectOps approval register | Custom | Maintain traceable worklog and expense approval decisions. |
-| Recorded project cost | ProjectOps calculation logic | Custom | Calculate cost from approved worklogs and approved expenses. |
-| Budget and financial indicators | `project.project` and ProjectOps calculations | Extend + Custom | Maintain project budgets and calculate utilization and contribution indicators. |
-| Customer invoices | `projectops.invoice` | Custom | ProjectOps billing records with their own lifecycle and project relationship; no native accounting invoice integration is implemented. |
-| Customer payments | `projectops.payment` | Custom | ProjectOps payment records linked to ProjectOps invoices; no native accounting reconciliation integration is implemented. |
+| Milestones | `projectops.milestone` | Custom | Store software delivery milestone data and expose related native tasks through the DevProjectOps task link. |
+| Worklogs / Timesheets | `account.analytic.line` | Reuse + Extend | Add DevProjectOps approval and historical cost information. |
+| Expenses | `hr.expense` | Reuse + Configure + Extend | Use native expense records and connect them to DevProjectOps projects. |
+| Approval history | No directly equivalent DevProjectOps approval register | Custom | Maintain traceable worklog and expense approval decisions. |
+| Recorded project cost | DevProjectOps calculation logic | Custom | Calculate cost from approved worklogs and approved expenses. |
+| Budget and financial indicators | `project.project` and DevProjectOps calculations | Extend + Custom | Maintain project budgets and calculate utilization and contribution indicators. |
+| Client invoices | `projectops.invoice` | Custom | DevProjectOps billing records with their own lifecycle and project relationship; no native accounting invoice integration is implemented. |
+| Client payments | `projectops.payment` | Custom | DevProjectOps payment records linked to DevProjectOps invoices; no native accounting reconciliation integration is implemented. |
 | Individual project monitoring | Computed fields and project dashboard data method | Implemented | Project workspace and reporting views present existing project metrics. |
 | Portfolio dashboard | `get_portfolio_dashboard_data()` and project dashboard data | Implemented | Portfolio kanban, graph, pivot, list and search interfaces use existing metrics. |
-| Project health | ProjectOps calculation logic | Implemented | Health indicator and explanation are shown in dashboard/reporting surfaces. |
-| Printable project report | Odoo QWeb reporting | Implemented | ProjectOps project summary PDF report. |
-| Security | Odoo access groups and record rules | Reuse + Configure + Extend | Define ProjectOps-specific roles and record-level restrictions. |
+| Role landing dashboards | Odoo web client assets (`static/src/js/`, `static/src/xml/`, `static/src/scss/`) | Implemented in source | Role-specific landing dashboards for Owner/Operations Manager, Project Manager, Finance Officer, and Team Member. |
+| Project health | DevProjectOps calculation logic | Implemented | Health indicator and explanation are shown in dashboard/reporting surfaces. |
+| Printable project report | Odoo QWeb reporting | Implemented | DevProjectOps project summary PDF report. |
+| Security | Odoo access groups and record rules | Reuse + Configure + Extend | Define DevProjectOps-specific roles and record-level restrictions. |
 
 ### 3.2 Key data relationships
 
@@ -227,7 +232,7 @@ The final relationship definitions and field specifications must remain consiste
 
 The following tables describe the shared field contract. The source code remains authoritative if a table and model declaration differ.
 
-The field types are Odoo ORM types. Native models are extended where indicated; ProjectOps-specific entities use the custom model names shown.
+The field types are Odoo ORM types. Native models are extended where indicated; DevProjectOps-specific entities use the custom model names shown. The project assignment, milestone, and approval-history models exist in current source. Their field tables retain the original proposed contract details; this status note does not approve fields or decisions beyond the source implementation.
 
 #### 3.3.1 Customer
 
@@ -280,14 +285,14 @@ Constraints:
 | `name` | `res.users` | Native Char | User name |
 | `login` / `email` | `res.users` | Native fields | User login and contact information |
 | `hourly_cost` | `hr.employee` | Native Monetary (`hr_hourly_cost`) | Employee's applicable hourly cost rate |
-| `hourly_cost_rate` | `res.users` | Monetary (ProjectOps) | User's hourly cost rate, bidirectionally synced with `hr.employee.hourly_cost` |
+| `hourly_cost_rate` | `res.users` | Monetary (DevProjectOps) | User's hourly cost rate, bidirectionally synced with `hr.employee.hourly_cost` |
 | `active` | `res.users` | Native Boolean | Whether the user is active |
 
 The ERD shows a role/security group attribute. In Odoo, role permissions are assigned through security groups rather than a text role field. Hourly cost rates are maintained by Operations Managers, Project Managers, and Finance Officers, and are hidden from Team Members (`BR-12`). Worklogs capture the applicable rate as an immutable historical snapshot (`hourly_rate_snapshot`).
 
 #### 3.3.4 Project Assignment
 
-**Proposed model:** `projectops.assignment`
+**Source model exists; field contract originally proposed:** `projectops.assignment`
 
 | Field | Odoo field type | Required | Description |
 |---|---|---|---|
@@ -302,7 +307,7 @@ Constraint: A user should not have duplicate assignment records for the same pro
 
 #### 3.3.5 Milestone
 
-**Proposed model:** `projectops.milestone`
+**Source model exists; field contract originally proposed:** `projectops.milestone`
 
 | Field | Odoo field type | Required | Description |
 |---|---|---|---|
@@ -360,14 +365,14 @@ Validation: Progress must remain between 0 and 100. Calling `action_mark_done()`
 | `employee_id` | Many2one | Yes | Related `hr.employee`, auto-resolved/created for the submitter if needed (native `hr_expense`) |
 | `submitter_user_id` | Many2one | Yes | Submitting `res.users`, synced with `employee_id.user_id` |
 | `date` | Date | Yes | Expense date (native `hr_expense`) |
-| `category` | Selection | Yes | Standardized ProjectOps category (`travel`, `accommodation`, `meals`, `software`, `hardware`, `materials`, `other`) |
+| `category` | Selection | Yes | Standardized DevProjectOps category (`travel`, `accommodation`, `meals`, `software`, `hardware`, `materials`, `other`) |
 | `total_amount` / `total_amount_currency` | Monetary | Yes | Expense amount; must be strictly positive (native `hr_expense`) |
 | `currency_id` | Many2one | Yes | Currency reference (native `hr_expense`) |
 | `name` | Char | Yes | Expense description/summary; cannot be empty (native `hr_expense`) |
 | `description` | Text | No | Additional internal notes (native `hr_expense`) |
 | `receipt_file` / `receipt_filename` | Binary / Char | Conditional | Optional direct receipt upload alongside native `attachment_ids` / `message_main_attachment_id`; at least one receipt attachment is required on `action_submit()` |
 | `recorded_cost` | Monetary | No (Computed) | Approved expense cost in expense currency (`0.0` if not `approved`; restricted to PM/Finance/Ops Manager) |
-| `status` | Selection | Yes | ProjectOps submission status (`draft`, `submitted`, `approved`, `rejected`), synced with `hr.expense.approval_state` |
+| `status` | Selection | Yes | DevProjectOps submission status (`draft`, `submitted`, `approved`, `rejected`), synced with `hr.expense.approval_state` |
 
 `project.project` exposes `expense_ids` (`One2many('hr.expense', 'project_id')`) and `expense_count`.
 
@@ -410,7 +415,7 @@ Full and partial payments are supported; overpayments are blocked, and `create`/
 
 #### 3.3.11 Approval Log
 
-**Proposed model:** `projectops.approval.log`
+**Source model exists; field contract originally proposed:** `projectops.approval.log`
 
 | Field | Odoo field type | Required | Description |
 |---|---|---|---|
@@ -534,11 +539,11 @@ These implemented method names are important integration points; inspect source 
 
 ## 7. Current Contracts and UI Integration
 
-Backend contracts and the principal ProjectOps user interfaces below are implemented in source. Confirm any proposed contract change with the model owner before implementation. Source presence does not certify a current database upgrade or complete runtime acceptance.
+Backend contracts and the principal DevProjectOps user interfaces below are implemented in source. Confirm any proposed contract change with the model owner before implementation. Source presence does not certify a current database upgrade or complete runtime acceptance.
 
 1. **Project workspace:** Overview, Milestones & Tasks, Team, Worklogs, Expenses, Billing, and Financial Summary pages are integrated in the existing inherited Project form. Billing uses project invoice records and existing billing totals.
 2. **Billing and payments:** Dedicated list/search/form views and actions exist for `projectops.invoice` and `projectops.payment`; Billing and Payments menus are under Financial Management. These custom models are not native Accounting integration.
-3. **Dashboard and reporting:** Portfolio monitoring, health indicators, analytical views, and the printable Project Summary report use existing model data and calculations.
+3. **Dashboard and reporting:** Role-based landing dashboards for all four internal roles, portfolio monitoring, health indicators, analytical views, and the printable Project Summary report use existing model data and calculations.
 4. **Next verification:** Perform a clean install/module upgrade and role-based end-to-end acceptance for the combined workspace, invoice/payment lifecycle, dashboard access, and report rendering. Static checks alone do not confirm runtime behavior.
 
 Changes to shared models, fields, status values or method interfaces should be reviewed by affected team members and recorded in the shared technical contracts before implementation is changed.
