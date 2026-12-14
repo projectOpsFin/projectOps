@@ -1,11 +1,14 @@
 { # pyright: ignore[reportUnusedExpression]
-    'name': 'ProjectOps',
+    'name': 'DevProjectOps',
     'version': '19.0.1.0.3',
-    'summary': 'Project management and business operations',
+    'summary': 'Software development project operations platform',
     'description': """
-        ProjectOps provides integrated project delivery management,
-        team assignments, worklog and expense approvals, project cost tracking,
-        billing records, and project reporting for Keradion Technology.
+        DevProjectOps is an Odoo-based project operations platform designed for
+        software development companies and teams delivering software projects
+        for clients. It supports project planning, coordination, delivery
+        monitoring, team contributions, worklogs, expenses, approvals, project
+        costs, operational client billing, payments, dashboards, and reporting.
+        The platform is methodology-neutral and does not require Scrum or Agile.
     """,
     'category': 'Project',
     'author': 'Keradion Technology',
