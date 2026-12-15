@@ -158,7 +158,7 @@ Unresolved workflow, reversal, rounding, refund, threshold, and role-authority d
 ```mermaid
 flowchart TD
     U[Odoo user] --> O[Odoo web interface]
-    O --> M[ProjectOps menu]
+    O --> M[DevProjectOps menu]
     M --> C[projectops_core]
     C --> BASE[Odoo base module]
     C --> ORM[Odoo ORM]
@@ -339,33 +339,11 @@ The current scope does not include:
 
 ---
 
-## Screenshots
-
-No application screenshots are available yet.
-
-Real interface screenshots should be added only after stable DevProjectOps views exist. They will show:
-
-- Project overview
-- Delivery and assignments
-- Approval workflow
-- Financial summary
-- Role-restricted records
-
-No mock or AI-generated product screen should be presented as the implementation.
-
----
-
 ## Contributing
 
-DevProjectOps is a Keradion Technology team project. Coordinate shared model, security, workflow, and documentation changes through review rather than working in isolation.
+DevProjectOps is made for Keradion Technology using a team collaboration. Coordinate shared model, security, workflow, and documentation changes through review rather than working in isolation.
 
-The repository includes `CONTRIBUTING.md`. It does not yet include:
-
-- A code of conduct
-- Issue or pull-request templates
-- CI checks
-- A release process
-- A security reporting policy
+The repository includes `CONTRIBUTING.md`. 
 
 ---
 
