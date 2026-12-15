@@ -3,7 +3,7 @@
     <!-- Main ProjectOps application -->
     <menuitem
         id="menu_projectops_root"
-        name="ProjectOps"
+        name="DevProjectOps"
         action="action_projectops_home"
         sequence="10"
     />

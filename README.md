@@ -1,8 +1,8 @@
-# ProjectOps
+# DevProjectOps
 
 <div align="center">
 
-**Project delivery and project-level financial visibility for Odoo**
+**Software Development Project Operations Platform**
 
 <sub>Odoo 19 Community · Python · PostgreSQL · XML · QWeb</sub>
 
@@ -20,7 +20,7 @@
 </div>
 
 > [!NOTE]
-> **Core ProjectOps functionality is implemented in the addon source.**
+> **Core DevProjectOps functionality is implemented in the addon source.**
 >
 > Customer and project management, delivery workflows, approvals, project financial summaries, billing and payment screens, dashboards, and project reports are present. This reflects repository source; it does not by itself certify installation, database upgrade, or end-to-end acceptance.
 
@@ -28,7 +28,7 @@
 
 ## Overview
 
-ProjectOps is an integrated, Odoo-based operational system for service businesses.
+DevProjectOps is an Odoo-based project operations platform designed for software development companies and teams delivering software projects for clients. It supports project planning, coordination, delivery monitoring, team contributions, worklogs, expenses, approvals, project costs, operational client billing, payments, dashboards, and reporting. The platform is methodology-neutral and does not require Scrum or Agile.
 
 It connects delivery information with project-level financial visibility:
 
@@ -47,9 +47,9 @@ flowchart LR
     PAY --> VIEW
 ```
 
-The initial scope is Keradion Technology's internal operations, with an architecture intended to remain reusable for other small and medium-sized service businesses.
+The initial scope is Keradion Technology's software project operations, with an architecture intended for software development teams delivering projects for clients.
 
-ProjectOps is **not** a complete accounting, payroll, HR, procurement, or inventory system.
+DevProjectOps is **not** a complete accounting, payroll, HR, procurement, or inventory system.
 
 ---
 
@@ -60,12 +60,12 @@ The repository contains a substantial Odoo 19 implementation. Feature presence b
 | Component | Status | What exists |
 |:--|:--:|:--|
 | Odoo add-on metadata | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Odoo 19 manifest, dependencies, data loading and backend asset registration |
-| ProjectOps navigation | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Customer, project, time/expense, financial management, approval and reporting menus |
-| Custom and extended models | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Native model extensions plus ProjectOps milestone, assignment, approval, invoice and payment models |
+| DevProjectOps navigation | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Customer, project, time/expense, financial management, approval and reporting menus |
+| Custom and extended models | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Native model extensions plus DevProjectOps milestone, assignment, approval, invoice and payment models |
 | XML views | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Customer, project workspace, delivery, worklog, expense, billing, payment and reporting views |
 | Security groups and record rules | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Role groups, model access, scoped project/financial rules and backend workflow guards |
 | Access control CSV | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Model ACLs, including reviewer wizard access |
-| Customer and project management | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Customer views and ProjectOps project list/form/workspace |
+| Customer and project management | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Customer views and DevProjectOps project list/form/workspace |
 | Tasks, milestones and assignments | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Delivery models and project workspace interfaces |
 | Worklogs and approvals | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Submission, review, history, reviewer queue and recorded-cost integration |
 | Expenses and approvals | ![Implemented](https://img.shields.io/badge/implemented-brightgreen) | Receipt workflow, review wizard, history, reviewer queue and Finance read-only guard |
@@ -180,7 +180,7 @@ projectops_core/
 └── static/       # Assignment date field JavaScript asset
 ```
 
-The addon extends native Odoo partner, project, task, timesheet and expense models and also defines ProjectOps milestone, assignment, approval, invoice and payment models. Billing is ProjectOps operational tracking; it is not an integration with native Odoo Accounting invoices or payments.
+The addon extends native Odoo partner, project, task, timesheet and expense models and also defines DevProjectOps milestone, assignment, approval, invoice and payment models. Billing is DevProjectOps operational tracking; it is not an integration with native Odoo Accounting invoices or payments.
 
 ### Intended platform
 
@@ -193,7 +193,7 @@ The addon extends native Odoo partner, project, task, timesheet and expense mode
 | QWeb | Printable Project Summary report |
 | Odoo ORM | Model relationships, validation, access enforcement and business logic |
 
-The module reuses `res.partner`, `project.project`, `project.task`, `account.analytic.line`, and `hr.expense`. ProjectOps billing uses its own `projectops.invoice` and `projectops.payment` models; it does not provide accounting reconciliation.
+The module reuses `res.partner`, `project.project`, `project.task`, `account.analytic.line`, and `hr.expense`. DevProjectOps billing uses its own `projectops.invoice` and `projectops.payment` models; it does not provide accounting reconciliation.
 
 ---
 
@@ -250,7 +250,7 @@ The module must be discoverable through the Odoo server's configured addons path
 2. Add that directory to the Odoo `addons-path` configuration.
 3. Restart the Odoo server.
 4. Update the Apps list.
-5. Install **ProjectOps**.
+5. Install **DevProjectOps**.
 
 These are standard Odoo procedure steps, not commands already verified by this repository.
 
@@ -315,7 +315,7 @@ flowchart LR
 | Phase | Priority |
 |:--|:--|
 | Foundation | Core Odoo 19 addon and dependencies implemented; environment guidance remains |
-| Fit-gap | Native reuse and ProjectOps custom model boundaries implemented |
+| Fit-gap | Native reuse and DevProjectOps custom model boundaries implemented |
 | Security | Groups, access rules and workflow guards implemented; continue role-based verification |
 | Core | Customer, project, task, milestone and assignment functionality implemented |
 | Workflows | Worklog/expense submission, approval queues and history implemented |
@@ -343,7 +343,7 @@ The current scope does not include:
 
 No application screenshots are available yet.
 
-Real interface screenshots should be added only after stable ProjectOps views exist. They will show:
+Real interface screenshots should be added only after stable DevProjectOps views exist. They will show:
 
 - Project overview
 - Delivery and assignments
@@ -357,7 +357,7 @@ No mock or AI-generated product screen should be presented as the implementation
 
 ## Contributing
 
-ProjectOps is a Keradion Technology team project. Coordinate shared model, security, workflow, and documentation changes through review rather than working in isolation.
+DevProjectOps is a Keradion Technology team project. Coordinate shared model, security, workflow, and documentation changes through review rather than working in isolation.
 
 The repository includes `CONTRIBUTING.md`. It does not yet include:
 
@@ -377,7 +377,7 @@ The module manifest declares **LGPL-3**, but a canonical repository-level `LICEN
 
 <div align="center">
 
-**ProjectOps** — *Keradion Technology*
+**DevProjectOps** — *Keradion Technology*
 
 <sub>Core implementation complete in source · Runtime acceptance and handover ongoing</sub>
 

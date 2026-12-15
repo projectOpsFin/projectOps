@@ -1,39 +1,39 @@
-# ProjectOps — Workflows and Business Rules
+# DevProjectOps — Workflows and Business Rules
 
 ## 1. Purpose
 
-This document defines the agreed business workflows, rules, validations, and decisions governing ProjectOps. It describes business behavior; the current source code is authoritative for implementation details. See [implementation-status.md](implementation-status.md) for the implemented UI and remaining work.
+This document defines the agreed business workflows, rules, validations, and decisions governing DevProjectOps, an Odoo-based platform for planning, coordinating, and monitoring software development projects delivered for clients. It describes business behavior; the current source code is authoritative for implementation details. See [implementation-status.md](implementation-status.md) for the implemented UI and remaining work.
 
-The workflows cover customer and project management, delivery tracking, worklog and expense approvals, billing, payments, and project monitoring.
+The workflows cover client and project management, software delivery coordination, worklog and expense approvals, operational billing, payments, and project monitoring. DevProjectOps is methodology-neutral: it does not require Scrum, Agile, or mandatory sprints. Source-code management, CI/CD, automated deployment, and dedicated issue tracking are not approved MVP capabilities.
 
 ## 2. System Actors
 
 | Actor | Main responsibilities |
 |---|---|
-| Owner / Operations Manager | Monitors project performance, budgets, delays, reports, and outstanding balances. |
-| Project Manager | Manages project delivery, tasks, milestones, progress, and reviews submissions where authorized. |
-| Finance Officer | Manages project costs, billing records, and customer payments. |
-| Team Member | Views assigned tasks, updates progress, and submits worklogs and expenses. |
-| Customer | External party represented through customer records and billing; no customer login role is currently defined. |
+| Owner / Operations Manager | Monitors software project delivery, budgets, delays, reports, and outstanding client balances. |
+| Project Manager | Coordinates software project delivery, development tasks, milestones, progress, and reviews submissions where authorized. |
+| Finance Officer | Manages project costs, operational billing records, and client payments. |
+| Team Member | Views assigned development tasks, updates progress, and submits worklogs and project expenses. |
+| Customer / Client | External client organization represented through customer records and billing; no customer login role is currently defined. |
 
 Server-side permissions and approval authority follow the security implementation summarized in this document; view visibility is supplementary and never replaces model authorization.
 
 ## 3. Overall Business Workflow
 
-The main ProjectOps lifecycle is:
+The main DevProjectOps lifecycle is:
 
-**Customer → Project → Milestones and Tasks → Worklog and Expense Submission → Approval → Recorded Project Costs → Billing and Payments → Dashboards and Reports → Project Completion**
+**Client → Software Project → Milestones and Development Tasks → Worklog and Expense Submission → Approval → Recorded Project Costs → Billing and Payments → Dashboards and Reports → Project Completion**
 
 Each stage contributes information to the next. Only approved worklogs and expenses contribute to recorded project costs.
 
 ## 4. Customer and Project Workflow
 
-1. An authorized user registers a customer.
-2. A project is created and linked to that registered customer.
+1. An authorized user registers a client organization as a customer record.
+2. A software development project is created and linked to that registered client.
 3. The project receives a unique project code, designated owner, assigned team, dates, contract value, and cost budget.
 4. The project begins in Draft.
 5. An authorized user activates the project.
-6. Project activities are organized through milestones and tasks.
+6. Software delivery activities are organized through milestones and tasks. Examples may include frontend or backend implementation, testing, and delivery checkpoints; no particular methodology or sprint structure is required.
 
 **Business rules**
 
@@ -44,8 +44,8 @@ Each stage contributes information to the next. Only approved worklogs and expen
 
 ## 5. Milestone and Task Workflow
 
-1. A project is organized into milestones and tasks.
-2. Tasks are assigned to team members.
+1. A software project is organized into delivery milestones and development tasks.
+2. Tasks such as implementing an interface, developing a service, or testing a feature are assigned to team members as appropriate.
 3. Team members update task progress.
 4. Managers monitor progress and identify overdue work.
 5. Project progress is summarized for project monitoring.
@@ -68,7 +68,7 @@ Each stage contributes information to the next. Only approved worklogs and expen
 
 ## 6. Worklog Submission and Approval
 
-1. A Team Member records time spent on project work.
+1. A Team Member records time spent on software project work.
 2. The worklog is associated with the relevant project and, where applicable, task.
 3. The Team Member submits the worklog.
 4. An authorized approver reviews it.
@@ -108,14 +108,14 @@ Each stage contributes information to the next. Only approved worklogs and expen
 **Implemented Step 3–4 baseline rules (Expenses)**
 
 - **Mandatory receipt on submission:** Every `hr.expense` submitted via `action_submit()` must have at least one supporting receipt (`receipt_file`, `message_main_attachment_id`, or `ir.attachment` in `attachment_ids`). Draft expenses may be saved without a receipt while being prepared.
-- **Expense categories & validation:** Expenses use a standardized ProjectOps `category` (`travel`, `accommodation`, `meals`, `software`, `hardware`, `materials`, `other`), require a valid `project_id`, strictly positive amount (`total_amount` / `total_amount_currency`), non-empty description (`name`), and an authorized submitter on the project. Once submitted (`draft` → `submitted`), expenses are locked against edits or deletion.
+- **Expense categories & validation:** Expenses use a standardized DevProjectOps `category` (`travel`, `accommodation`, `meals`, `software`, `hardware`, `materials`, `other`), require a valid `project_id`, strictly positive amount (`total_amount` / `total_amount_currency`), non-empty description (`name`), and an authorized submitter on the project. Once submitted (`draft` → `submitted`), expenses are locked against edits or deletion.
 - **Approval, rejection & resubmission:** Submitted expenses transition to `approved` (`approval_state = 'approved'`) via `action_approve(comment=False)` or `rejected` (`approval_state = 'refused'`) via `action_reject(comment=False)`. Operations Managers can review any project's expenses; Project Managers can review only expenses on projects they own (`owner_user_id`) or actively manage (`projectops.assignment` with `project_role = 'manager'`). Finance Officers remain read-only for segregation of duties. Self-approval and self-rejection are prevented (`BR-05`). Rejection comments are optional. Every decision creates an immutable `projectops.approval.log` entry. Rejected expenses (`status = 'rejected'`) may be reset to `draft` (`approval_state = False`) via `action_reset_to_draft()` only by the original submitter or an authorized Project/Operations Manager for editing and resubmission; `approved` expenses remain permanently locked.
 
 ## 8. Billing and Payment Workflow
 
-1. A project-related billing record is created.
+1. A project-related client billing record is created.
 2. The Finance Officer manages invoice information.
-3. Customer payments are recorded against the relevant invoice.
+3. Client payments are recorded against the relevant invoice.
 4. Full and partial payments are supported.
 5. The system calculates the outstanding balance.
 6. The system identifies overdue billing records.
@@ -126,15 +126,15 @@ Each stage contributes information to the next. Only approved worklogs and expen
 - Outstanding balance = Invoice amount − Payments received.
 - Overdue status is calculated using the agreed due-date rules.
 - Payment tracking is separate from project delivery status.
-- ProjectOps provides project-level billing visibility; it does not replace a full accounting system.
+- DevProjectOps provides project-level client billing visibility; it does not replace a full accounting system.
 
-The invoice and payment rules are captured in the implemented model behavior and the Step 6 decision entry in §13, and are implemented by custom `projectops.invoice` and `projectops.payment` models. Dedicated invoice/payment list, search, and form interfaces are available under Financial Management, and the Project form Billing page presents project invoices and billing totals. These records are not native Odoo accounting invoices/payments. Refunds, reversals, and accounting reconciliation are outside the current implementation unless separately approved.
+The invoice and payment rules are captured in the implemented model behavior and the Step 6 decision entry in §13, and are implemented by custom `projectops.invoice` and `projectops.payment` models. Dedicated invoice/payment list, search, and form interfaces are available under Financial Management, and the Project form Billing page presents project invoices and billing totals. These records are not native Odoo accounting invoices/payments. Refunds, reversals, and accounting reconciliation are outside the current implementation unless separately approved. **Pending decision:** whether a later phase should add refund/reversal handling or accounting reconciliation remains undecided.
 
 ## 9. Project Monitoring and Completion
 
 Project and portfolio dashboards use project delivery and financial information.
 
-The system supports monitoring of:
+The system supports monitoring of software project delivery and:
 
 - Project progress and overdue work.
 - Approved labour cost and approved expenses.
@@ -246,11 +246,11 @@ $$\text{Budget Utilization (\%)} = \frac{\text{RPC}}{\text{Project Cost Budget}}
 
 ### 12.4 Outstanding Billing Balance
 
-This represents the amount the customer has not yet paid:
+This represents the amount the client has not yet paid:
 
 $$\text{Outstanding Billing Balance} = \text{Billed Amount} - \text{Payments Received}$$
 
-**Example:** If the customer has been billed ETB 100,000 and has paid ETB 60,000, outstanding balance = $100,000 - 60,000 = \text{ETB } 40,000$.
+**Example:** If the client has been billed ETB 100,000 and has paid ETB 60,000, outstanding balance = $100,000 - 60,000 = \text{ETB } 40,000$.
 
 ### 12.5 Estimated Project Contribution
 
@@ -258,7 +258,7 @@ This represents the estimated contribution remaining after recorded project cost
 
 $$\text{Estimated Project Contribution} = \text{Contract Value} - \text{RPC}$$
 
-**Example:** If contract value is ETB 400,000 and recorded project cost is ETB 98,500, estimated project contribution = $400,000 - 98,500 = \text{ETB } 301,500$. This is an estimated project contribution, not net profit, because ProjectOps does not include all company accounting expenses.
+**Example:** If contract value is ETB 400,000 and recorded project cost is ETB 98,500, estimated project contribution = $400,000 - 98,500 = \text{ETB } 301,500$. This is an estimated project contribution, not net profit, because DevProjectOps does not include all company accounting expenses.
 
 ### 12.6 Project Delivery Progress (%)
 
