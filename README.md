@@ -175,6 +175,7 @@ projectops_core/
 ├── views/        # Project, delivery, worklog, expense, billing and reporting UI
 ├── wizard/       # Worklog and expense review dialogs
 ├── report/       # QWeb project summary report
+├── screenshots/  # The system online running on local hsot views
 ├── tests/        # Odoo model, workflow, security and reporting tests
 ├── upgrades/     # Versioned upgrade scripts
 └── static/       # Assignment date field JavaScript asset
@@ -217,12 +218,19 @@ projectops/
     ├── views/
     ├── wizard/
     ├── report/
+    ├── screenshots/
     ├── tests/
     ├── upgrades/
     └── static/src/js/
 ```
 
 This compact tree highlights current functional areas; consult `projectops_core/__manifest__.py` and the filesystem for exact files and load order.
+
+---
+
+## Screenshots
+
+The system is currently available from local host. So screenshots of the implemented views from the live running DevProjectOps are provided in `screenshots/` folder with clear naming telling what the screenshot is about.
 
 ---
 
