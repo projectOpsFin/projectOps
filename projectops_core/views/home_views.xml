@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="action_projectops_home" model="ir.actions.client">
+        <field name="name">ProjectOps Home</field>
+        <field name="tag">projectops_core.home</field>
+        <field name="path">projectops-home</field>
+    </record>
+
+    <function model="res.users" name="_assign_projectops_home_action"/>
+</odoo>
